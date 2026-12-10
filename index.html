@@ -62,25 +62,29 @@
   </aside>
 
   <div class="stage" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Proje galerisi">
+    <div class="gallery-arrows">
+      <button type="button" class="ctl arrow prev" aria-label="Önceki proje">←</button>
+      <button type="button" class="ctl arrow next" aria-label="Sonraki proje">→</button>
+    </div>
     <ul class="stage-fallback">
-      <li><img src="assets/vinyl/ds-damat-label.webp" alt="D’S Damat — plak kapağı" width="400" height="400"><span>D’S Damat</span></li>
-      <li><img src="assets/vinyl/yatsan-label.webp" alt="Yatsan — plak kapağı" width="400" height="400"><span>Yatsan</span></li>
-      <li><img src="assets/vinyl/koton-label.webp" alt="Koton — plak kapağı" width="400" height="400"><span>Koton</span></li>
-      <li><img src="assets/vinyl/wella-label.webp" alt="Wella — plak kapağı" width="400" height="400"><span>Wella</span></li>
-      <li><img src="assets/vinyl/tetra-pak-label.webp" alt="Tetra Pak — plak kapağı" width="400" height="400"><span>Tetra Pak</span></li>
+      <li><img src="assets/vinyl/ds-damat-cover.webp" alt="D’S Damat — plak kapağı" width="400" height="400"><span>D’S Damat</span></li>
+      <li><img src="assets/vinyl/yatsan-cover.webp" alt="Yatsan — plak kapağı" width="400" height="400"><span>Yatsan</span></li>
+      <li><img src="assets/vinyl/koton-cover.webp" alt="Koton — plak kapağı" width="400" height="400"><span>Koton</span></li>
+      <li><img src="assets/vinyl/wella-cover.webp" alt="Wella — plak kapağı" width="400" height="400"><span>Wella</span></li>
+      <li><img src="assets/vinyl/tetra-pak-cover.webp" alt="Tetra Pak — plak kapağı" width="400" height="400"><span>Tetra Pak</span></li>
       <li><img src="assets/vinyl/reality-cover.webp" alt="REALITY.exe — plak kapağı" width="400" height="400"><span>REALITY.exe</span></li>
-      <li><img src="assets/vinyl/kolpa-label.webp" alt="Kolpa AI — plak kapağı" width="400" height="400"><span>Kolpa AI</span></li>
-      <li><img src="assets/vinyl/lumio-label.webp" alt="Lumio — plak kapağı" width="400" height="400"><span>Lumio</span></li>
+      <li><img src="assets/vinyl/kolpa-cover.webp" alt="Kolpa AI — plak kapağı" width="400" height="400"><span>Kolpa AI</span></li>
+      <li><img src="assets/vinyl/lumio-cover.webp" alt="Lumio — plak kapağı" width="400" height="400"><span>Lumio</span></li>
       <li><img src="assets/vinyl/dreamroll-cover.webp" alt="Dreamroll — plak kapağı" width="400" height="400"><span>Dreamroll</span></li>
-      <li><img src="assets/vinyl/smart-locker-label.webp" alt="Smart Locker — plak kapağı" width="400" height="400"><span>Smart Locker</span></li>
-      <li><img src="assets/vinyl/ferm-label.webp" alt="FERM — plak kapağı" width="400" height="400"><span>FERM</span></li>
-      <li><img src="assets/vinyl/imece-label.webp" alt="İmece Market — plak kapağı" width="400" height="400"><span>İmece Market</span></li>
-      <li><img src="assets/vinyl/vera-label.webp" alt="VERA — plak kapağı" width="400" height="400"><span>VERA</span></li>
+      <li><img src="assets/vinyl/smart-locker-cover.webp" alt="Smart Locker — plak kapağı" width="400" height="400"><span>Smart Locker</span></li>
+      <li><img src="assets/work/ferm/ecosystem.webp" alt="FERM — plak kapağı" width="400" height="400"><span>FERM</span></li>
+      <li><img src="assets/vinyl/imece-cover.webp" alt="İmece Market — plak kapağı" width="400" height="400"><span>İmece Market</span></li>
+      <li><img src="assets/vinyl/vera-cover.webp" alt="VERA — plak kapağı" width="400" height="400"><span>VERA</span></li>
       <li><img src="assets/vinyl/kakule-cover.webp" alt="KAKULE — plak kapağı" width="400" height="400"><span>KAKULE</span></li>
       <li><img src="assets/vinyl/tus-bodrum-cover.webp" alt="TUS Bodrum — plak kapağı" width="400" height="400"><span>TUS Bodrum</span></li>
       <li><img src="assets/vinyl/kasten-cover.webp" alt="Kasten Meets Ankara — plak kapağı" width="400" height="400"><span>Kasten Meets Ankara</span></li>
       <li><img src="assets/vinyl/yazgiya-cover.webp" alt="Yazgıya İnat Yazı — plak kapağı" width="400" height="400"><span>Yazgıya İnat Yazı</span></li>
-      <li><img src="assets/vinyl/miu-miu-label.webp" alt="Miu Miu — plak kapağı" width="400" height="400"><span>Miu Miu</span></li>
+      <li><img src="assets/vinyl/miu-miu-cover.webp" alt="Miu Miu — plak kapağı" width="400" height="400"><span>Miu Miu</span></li>
     </ul>
   </div>
 
@@ -96,8 +100,6 @@
       <button class="ctl motion-toggle" aria-pressed="false" aria-label="Plak hareketini durdur">Ⅱ</button>
       <button class="ctl music-toggle" type="button" aria-pressed="false" aria-label="Müziği aç" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="18" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
       <button class="ctl flip-toggle" data-t="flip" aria-pressed="false">Çevir</button>
-      <button class="ctl arrow prev" aria-label="Önceki proje">←</button>
-      <button class="ctl arrow next" aria-label="Sonraki proje">→</button>
     </div>
   </div>
   <div class="spotify-dock" hidden><div class="spotify-slot"></div></div>
@@ -108,7 +110,7 @@
 <section class="about section" id="about">
 <div class="section-heading reveal"><span data-t="about">Hakkımda</span><span>01 / PROFILE</span></div>
 <h2 class="statement" data-t="statement">Tasarımcı &<br> Art Director</h2>
-<div class="about-copy reveal"><p data-t="bio">Altavia’da Junior Art Director olarak çalışıyorum. Görsel tasarım, yapay zekâ ile görsel üretimi ve video işleri yapıyorum.</p><p data-t="bio2">Kolpa AI ve Lumio, tasarlayıp geliştirdiğim kendi uygulamalarım.</p><a class="text-link" href="Berat-Erdogan-CV.pdf" data-cv download data-t="cv">Özgeçmişi indir ↗︎</a></div>
+<div class="about-copy reveal"><p data-t="bio">Altavia Dekatlon’da Junior Art Director olarak markaların 360° kampanyalarında sanat yönetimi ve görsel üretim üstleniyorum. Kampanya fikirlerini AI destekli görsel ve hareketli içeriklerle dijital reklam ve sosyal medya kanallarına taşıyorum.</p><p data-t="bio2">Kolpa AI ve Lumio, tasarlayıp geliştirdiğim kendi uygulamalarım.</p><a class="text-link" href="Berat-Erdogan-CV.pdf" data-cv download data-t="cv">Özgeçmişi indir ↗︎</a></div>
 </section>
 <section class="experience section">
 <div class="section-heading reveal"><span data-t="experience">Deneyim</span><span>02 / EXPERIENCE</span></div>
@@ -131,6 +133,19 @@
 </section>
 <section class="contact section" id="contact"><div class="section-heading"><span data-t="contact">İletişim</span><span>05 / CONTACT</span></div><a href="mailto:losberat@icloud.com" class="contact-headline"><h2 data-t="hello">Bana yaz</h2><span class="contact-arrow" aria-hidden="true">↗︎</span></a><div class="contact-bottom"><a href="mailto:losberat@icloud.com">losberat@icloud.com ↗︎</a><a href="https://linkedin.com/in/beraterdogan" target="_blank" rel="noreferrer">LinkedIn ↗︎</a><a href="Berat-Erdogan-CV.pdf" data-cv download data-t="cvShort">Özgeçmiş ↓</a></div></section>
 </main>
+<div class="pickup" aria-hidden="true" hidden>
+  <div class="pickup-deck">
+    <span class="pickup-seat"></span>
+  </div>
+  <div class="pickup-disc">
+    <div class="pickup-platter">
+      <img class="pickup-vinyl" src="assets/vinyl/vinyl-record.webp" alt="">
+      <img class="pickup-label" alt="">
+    </div>
+    <span class="pickup-spindle"></span>
+  </div>
+  <span class="pickup-arm"></span>
+</div>
 <footer><span>© 2026 Berat Erdoğan</span><span>Design / Art Direction / Motion</span><a href="#top" data-t="top">Başa dön ↑</a></footer>
 
 <dialog id="production" class="production" aria-labelledby="p-title" data-lenis-prevent>
@@ -145,7 +160,7 @@
     </dl>
     <a class="store-link p-cta" target="_blank" rel="noreferrer" hidden><span>Behance’te gör</span> <i aria-hidden="true">↗︎</i></a>
   </header>
-  <figure class="p-figure"><i class="plus tl"></i><i class="plus tr"></i><i class="plus bl"></i><i class="plus br"></i><img class="p-image" src="assets/vinyl/kolpa-label.webp" alt=""></figure>
+  <figure class="p-figure"><i class="plus tl"></i><i class="plus tr"></i><i class="plus bl"></i><i class="plus br"></i><img class="p-image" src="assets/vinyl/kolpa-cover.webp" alt=""></figure>
   <div class="p-body"><p class="p-desc"></p><p class="p-note" data-t="note">D’S Damat, Kolpa AI ve Lumio kapakları yapay zekâ ile üretildi.</p></div>
   <button class="p-next" aria-describedby="p-next-label">
     <span class="p-next-label" id="p-next-label" data-t="nextLabel">Sıradaki</span>

@@ -27,7 +27,8 @@ window.PORTFOLIO = {
       "id": "ds-damat",
       "title": "D’S Damat",
       "year": "2026",
-      "image": "assets/vinyl/ds-damat-label.webp",
+      "image": "assets/vinyl/ds-damat-cover.webp",
+      "label": "assets/vinyl/ds-damat-label.webp",
       "media": "ds-damat",
       "cat": "campaign",
       "kind": {
@@ -229,7 +230,8 @@ window.PORTFOLIO = {
       "id": "yatsan",
       "title": "Yatsan",
       "year": "2026",
-      "image": "assets/vinyl/yatsan-label.webp",
+      "image": "assets/vinyl/yatsan-cover.webp",
+      "label": "assets/vinyl/yatsan-label.webp",
       "media": "yatsan",
       "cat": "campaign",
       "kind": {
@@ -429,7 +431,7 @@ window.PORTFOLIO = {
       "id": "koton",
       "title": "Koton",
       "year": "2026",
-      "image": "assets/vinyl/koton-label.webp",
+      "image": "assets/vinyl/koton-cover.webp",
       "media": "koton",
       "cat": "campaign",
       "kind": {
@@ -437,24 +439,24 @@ window.PORTFOLIO = {
         "en": "Brand work"
       },
       "status": {
-        "tr": "koton.sa açılış kampanyası",
-        "en": "koton.sa launch campaign"
+        "tr": "Devam eden marka çalışması",
+        "en": "Ongoing brand work"
       },
       "hidden": false,
       "spotify": "",
       "tr": {
         "type": "Marka işi · 2026",
-        "summary": "koton.sa açılışı için İngilizce ve Arapça post ve story serisi.",
-        "description": "Koton’un Suudi Arabistan web sitesi koton.sa’nın açılışı için hazırladığım “Now Live!” serisi. Sezon çekimlerini Instagram post ve story formatlarına uyarladım; tipografiyi İngilizce ve Arapça versiyonlarda aynı dengeyle kurdum.",
-        "role": "Tasarım & adaptasyon",
-        "focus": "3 post, 6 story, EN / AR"
+        "summary": "Koton’un Kazakistan dâhil farklı pazarları için düzenli olarak Reels, story ve kampanya içerikleri üretiyorum.",
+        "description": "Koton’un Kazakistan dâhil farklı pazarları için düzenli olarak Reels, story ve kampanya içerikleri üretiyorum.",
+        "role": "Görsel tasarım ve içerik üretimi",
+        "focus": "Dijital kampanyalar ve sosyal medya"
       },
       "en": {
         "type": "Brand work · 2026",
-        "summary": "An English and Arabic post and story series for the koton.sa launch.",
-        "description": "The “Now Live!” series I designed for the launch of koton.sa, Koton’s website for Saudi Arabia. I adapted the season’s shoot into Instagram post and story formats and set the typography with the same balance in English and Arabic.",
-        "role": "Design & adaptation",
-        "focus": "3 posts, 6 stories, EN / AR"
+        "summary": "I regularly produce Reels, Stories and campaign content for Koton across markets including Kazakhstan.",
+        "description": "I regularly produce Reels, Stories and campaign content for Koton across markets including Kazakhstan.",
+        "role": "Visual design and content production",
+        "focus": "Digital campaigns and social media"
       },
       "link": {
         "type": "behance",
@@ -569,7 +571,7 @@ window.PORTFOLIO = {
       "id": "wella",
       "title": "Wella",
       "year": "2026",
-      "image": "assets/vinyl/wella-label.webp",
+      "image": "assets/vinyl/wella-cover.webp",
       "media": "wella",
       "cat": "campaign",
       "kind": {
@@ -765,7 +767,8 @@ window.PORTFOLIO = {
       "id": "tetra-pak",
       "title": "Tetra Pak",
       "year": "2026",
-      "image": "assets/vinyl/tetra-pak-label.webp",
+      "image": "assets/vinyl/tetra-pak-cover.webp",
+      "label": "assets/vinyl/tetra-pak-label.webp",
       "media": "tetra-pak",
       "cat": "campaign",
       "kind": {
@@ -1034,7 +1037,8 @@ window.PORTFOLIO = {
       "id": "kolpa",
       "title": "Kolpa AI",
       "year": "2026",
-      "image": "assets/vinyl/kolpa-label.webp",
+      "image": "assets/vinyl/kolpa-cover.webp",
+      "label": "assets/vinyl/kolpa-label.webp",
       "media": "kolpa",
       "cat": "ux",
       "kind": {
@@ -1125,7 +1129,8 @@ window.PORTFOLIO = {
       "id": "lumio",
       "title": "Lumio",
       "year": "2026",
-      "image": "assets/vinyl/lumio-label.webp",
+      "image": "assets/vinyl/lumio-cover.webp",
+      "label": "assets/vinyl/lumio-label.webp",
       "media": "lumio",
       "cat": "ux",
       "kind": {
@@ -1348,7 +1353,8 @@ window.PORTFOLIO = {
       "id": "smart-locker",
       "title": "Smart Locker",
       "year": "2024",
-      "image": "assets/vinyl/smart-locker-label.webp",
+      "image": "assets/vinyl/smart-locker-cover.webp",
+      "label": "assets/vinyl/smart-locker-label.webp",
       "media": "smart-locker",
       "cat": "ux",
       "kind": {
@@ -1409,7 +1415,7 @@ window.PORTFOLIO = {
       "id": "ferm",
       "title": "FERM",
       "year": "2025",
-      "image": "assets/vinyl/ferm-label.webp",
+      "image": "assets/work/ferm/ecosystem.webp",
       "media": "ferm",
       "cat": "identity",
       "kind": {
@@ -1489,7 +1495,8 @@ window.PORTFOLIO = {
       "id": "imece",
       "title": "İmece Market",
       "year": "2025",
-      "image": "assets/vinyl/imece-label.webp",
+      "image": "assets/vinyl/imece-cover.webp",
+      "label": "assets/vinyl/imece-label.webp",
       "media": "imece",
       "cat": "identity",
       "kind": {
@@ -1550,7 +1557,7 @@ window.PORTFOLIO = {
       "id": "vera",
       "title": "VERA",
       "year": "2025",
-      "image": "assets/vinyl/vera-label.webp",
+      "image": "assets/vinyl/vera-cover.webp",
       "media": "vera",
       "cat": "identity",
       "kind": {
@@ -1994,7 +2001,8 @@ window.PORTFOLIO = {
       "id": "miu-miu",
       "title": "Miu Miu",
       "year": "2024",
-      "image": "assets/vinyl/miu-miu-label.webp",
+      "image": "assets/vinyl/miu-miu-cover.webp",
+      "label": "assets/vinyl/miu-miu-label.webp",
       "media": "miu-miu",
       "cat": "video",
       "kind": {

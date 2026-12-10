@@ -37,7 +37,7 @@ const translations = {
     "independentLink": "Kişisel projeler ↓",
     "apps": "Kendi uygulamam",
     "statement": "Tasarımcı &<br> Art Director",
-    "bio": "Altavia’da Junior Art Director olarak çalışıyorum. Görsel tasarım, yapay zekâ ile görsel üretimi ve video işleri yapıyorum.",
+    "bio": "Altavia Dekatlon’da Junior Art Director olarak markaların 360° kampanyalarında sanat yönetimi ve görsel üretim üstleniyorum. Kampanya fikirlerini AI destekli görsel ve hareketli içeriklerle dijital reklam ve sosyal medya kanallarına taşıyorum.",
     "bio2": "Kolpa AI ve Lumio, tasarlayıp geliştirdiğim kendi uygulamalarım.",
     "cv": "Özgeçmişi indir ↗︎",
     "experience": "Deneyim",
@@ -111,7 +111,7 @@ const translations = {
     "independentLink": "Personal projects ↓",
     "apps": "My own app",
     "statement": "Designer &<br> Art Director",
-    "bio": "I work as a Junior Art Director at Altavia. My work includes visual design, AI-generated imagery and video.",
+    "bio": "As a Junior Art Director at Altavia Dekatlon, I work across art direction and visual production for integrated brand campaigns. I bring campaign concepts to digital advertising and social channels through AI-assisted imagery and motion.",
     "bio2": "Kolpa AI and Lumio are my own apps, which I design and develop.",
     "cv": "Download résumé ↗︎",
     "experience": "Experience",
@@ -205,6 +205,12 @@ const flipEase = window.CustomEase ? 'recordFlip' : 'power2.inOut';
 
 const stage = $('.stage');
 const dialog = $('#production');
+const pickup = $('.pickup');
+const pickupDeck = $('.pickup-deck');
+const pickupSeat = $('.pickup-seat');
+const pickupDisc = $('.pickup-disc');
+const pickupLabel = $('.pickup-label');
+const pickupArm = $('.pickup-arm');
 window.PortfolioMedia?.render(projects, $('.p-next', dialog));
 let lang = 'tr', current = galleryIndices[0], lenis, busy = false, returnFocus, drag = null, blockClick = 0;
 let visible = true, paused = false;
@@ -226,8 +232,8 @@ const discs = projects.map((p, i) => {
   b.innerHTML =
     '<span class="disc-body">' +
       '<span class="disc-face disc-front"><span class="platter"><img src="' + RECORD + '" alt="" draggable="false">' +
-        '<span class="disc-label"><img src="' + p.image + '" loading="lazy" alt="" draggable="false"><b>' + upHTML(p.title) + '</b></span><span class="disc-hole"></span></span></span>' +
-      '<span class="disc-face disc-back"><img src="' + p.image + '" loading="lazy" alt="" draggable="false"><span class="disc-index">BE—' + String(i + 1).padStart(3, '0') + '</span><span class="disc-hole"></span></span>' +
+        '<span class="disc-label' + (p.label ? '' : ' is-sleeve') + '"><img src="' + esc(p.label || p.image) + '" loading="lazy" alt="" draggable="false"></span><span class="disc-hole"></span></span></span>' +
+      '<span class="disc-face disc-back"><img src="' + esc(p.image) + '" loading="lazy" alt="" draggable="false"></span>' +
     '</span>';
   stage.append(b);
   return b;
@@ -262,6 +268,7 @@ archiveToggle.addEventListener('click', () => {
   select(galleryIndices.includes(current) ? current : galleryIndices[0], false);
 });
 const spins = gs ? discs.map(d => gs.to($('.platter', d), { rotation: '+=360', duration: 48, repeat: -1, ease: 'none', paused: true })) : [];
+const pickupSpin = gs?.to($('.pickup-platter'), { rotation: 360, duration: 4.2, repeat: -1, ease: 'none', paused: true });
 
 function syncSpin() {
   const run = moving() && visible && !paused && !document.hidden && !dialog.open && !drag?.active;
@@ -275,6 +282,7 @@ function syncSpin() {
     : (lang === 'tr' ? 'Plak hareketini durdur' : 'Pause record motion');
   btn.setAttribute('aria-label', label); btn.title = label;
   syncMusic();
+  queuePickup();
 }
 $('.motion-toggle').addEventListener('click', () => { paused = !paused; syncSpin(); });
 
@@ -326,6 +334,68 @@ if (musicBtn) musicBtn.addEventListener('click', () => {
 musicLabel();
 new IntersectionObserver(e => { visible = e[0].isIntersecting; syncSpin(); }, { threshold: .05 }).observe(stage);
 document.addEventListener('visibilitychange', syncSpin);
+
+/* ---------- Scroll handoff from gallery to pickup ---------- */
+const clampUnit = value => Math.min(1, Math.max(0, value));
+const mix = (from, to, progress) => from + (to - from) * progress;
+let pickupFrame = 0;
+let lastScroll = window.scrollY;
+let lastScrollTime = performance.now();
+const easePickupSpeed = speed => gs.to(pickupSpin, { timeScale: speed, duration: .22, ease: 'power2.out', overwrite: true });
+const settlePickupSpeed = gs?.delayedCall(.15, () => easePickupSpeed(1)).pause();
+
+function renderPickup() {
+  pickupFrame = 0;
+  const field = stage.getBoundingClientRect();
+  const travel = clampUnit((field.height * .9 - field.bottom) / (field.height * .58));
+  const animate = moving();
+  const show = !dialog.open && (animate ? travel > 0 : field.bottom <= 0);
+  const progress = animate ? travel : 1;
+  const retained = show && animate ? 1 - clampUnit(progress / .28) : 1;
+  stage.style.setProperty('--record-retained', retained);
+  if (show && pickup.hidden && pickupSpin && animate && progress < 1) {
+    const angle = Number(gs.getProperty($('.platter', discs[current]), 'rotation'));
+    pickupSpin.progress(((angle % 360) + 360) % 360 / 360);
+  }
+  pickup.hidden = !show;
+  if (!show) {
+    pickupSpin?.pause();
+    return;
+  }
+
+  const seat = pickupSeat.getBoundingClientRect();
+  const source = progress < 1 ? discs[current].getBoundingClientRect() : seat;
+  const x = mix(source.left, seat.left, progress);
+  const y = mix(source.top, seat.top, progress);
+  const scaleX = mix(source.width / seat.width, 1, progress);
+  const scaleY = mix(source.height / seat.height, 1, progress);
+  pickupDisc.style.transform = `translate3d(${x}px,${y}px,0) scale(${scaleX},${scaleY})`;
+  pickupDisc.style.opacity = clampUnit(progress / .2);
+  pickupDeck.style.opacity = clampUnit((progress - .42) / .42);
+  pickupArm.style.opacity = clampUnit((progress - .82) / .18);
+
+  if (animate && !paused && !document.hidden) pickupSpin?.play();
+  else pickupSpin?.pause();
+}
+
+function queuePickup() {
+  if (!pickupFrame) pickupFrame = requestAnimationFrame(renderPickup);
+}
+
+window.addEventListener('scroll', () => {
+  const now = performance.now();
+  const distance = window.scrollY - lastScroll;
+  if (pickupSpin && !pickup.hidden && moving() && !paused && distance > 0) {
+    const velocity = distance / Math.max(16, now - lastScrollTime);
+    easePickupSpeed(1 + Math.min(4, velocity * 2));
+    settlePickupSpeed.restart(true);
+  }
+  lastScroll = window.scrollY;
+  lastScrollTime = now;
+  queuePickup();
+}, { passive: true });
+window.addEventListener('resize', queuePickup);
+window.addEventListener('pageshow', queuePickup);
 
 /* ---------- Layout ---------- */
 const mobile = () => innerWidth <= 600;
@@ -383,6 +453,9 @@ function setLink(el, p) {
 }
 function fillArchive() {
   const p = projects[current], d = p[lang], x = extra[current];
+  const label = p.label || p.image;
+  if (pickupLabel.getAttribute('src') !== label) pickupLabel.src = label;
+  pickupLabel.classList.toggle('is-sleeve', !p.label);
   setUp($('.credits-title'), p.title);
   $('.c-type').textContent = x.kind[lang];
   setLink($('.c-link'), p);
@@ -438,7 +511,8 @@ function fillProduction() {
   $('.p-desc').textContent = d.description;
   $$('.p-media').forEach(m => { m.hidden = m.dataset.project !== p.media; if (m.hidden) $$('video', m).forEach(v => v.pause()); });
   setUp($('.p-next-title'), n.title);
-  $('.p-next-label-art img').src = n.image;
+  $('.p-next-label-art').classList.toggle('is-sleeve', !n.label);
+  $('.p-next-label-art img').src = n.label || n.image;
   $('.p-next').setAttribute('aria-label', (lang === 'tr' ? 'Sıradaki proje: ' : 'Next project: ') + n.title);
 }
 function revealProduction() {
@@ -497,16 +571,28 @@ $('.p-next').addEventListener('click', () => {
 $('.prev').addEventListener('click', () => select(projectAtOffset(-1)));
 $('.next').addEventListener('click', () => select(projectAtOffset(1)));
 $('.flip-toggle').addEventListener('click', flip);
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || dialog.open) return;
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (e.target.isContentEditable || e.target.closest?.('input,textarea,select')) return;
+  const field = stage.getBoundingClientRect();
+  if (field.top >= innerHeight * .75 || field.bottom <= 70) return;
+  e.preventDefault();
+  if (e.target.closest?.('.disc')) stage.focus({ preventScroll: true });
+  select(projectAtOffset(e.key === 'ArrowRight' ? 1 : -1));
+});
 stage.addEventListener('keydown', e => {
-  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); select(projectAtOffset(e.key === 'ArrowRight' ? 1 : -1)); }
-  else if (e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); flip(); }
+  if (e.target.closest?.('.gallery-arrows')) return;
+  if (e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); flip(); }
   else if (e.key === 'Enter') { e.preventDefault(); openProduction(); }
 });
 discs.forEach((d, i) => d.addEventListener('click', () => {
   if (performance.now() < blockClick) return;
   if (i !== current) select(i); else openProduction();
 }));
-stage.addEventListener('pointerdown', e => { if (e.button === 0) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, active: false, frame: 0 }; });
+stage.addEventListener('pointerdown', e => {
+  if (e.button === 0 && !e.target.closest('.gallery-arrows')) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, active: false, frame: 0 };
+});
 stage.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -532,7 +618,10 @@ stage.addEventListener('wheel', e => {
   e.preventDefault(); if (performance.now() < wheelLock) return;
   wheelLock = performance.now() + 750; select(projectAtOffset(e.deltaX > 0 ? 1 : -1));
 }, { passive: false });
-new ResizeObserver(() => layout(false)).observe(stage);
+new ResizeObserver(() => {
+  layout(false);
+  queuePickup();
+}).observe(stage);
 
 /* ---------- Language ---------- */
 function setLanguage(next) {
