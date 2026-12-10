@@ -186,6 +186,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const gs = window.gsap;
 const ST = window.ScrollTrigger;
+const Flip = window.Flip;
 const Split = window.SplitText;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const moving = () => !!gs && !reduce.matches;
@@ -193,7 +194,7 @@ const moving = () => !!gs && !reduce.matches;
 const recordSlide = { duration: .46, ease: '.25,.03,.22,1' };
 const recordFlip = { duration: .62, ease: '.32,.02,.22,1' };
 if (gs) {
-  [ST, Split, window.CustomEase].filter(Boolean).forEach(p => gs.registerPlugin(p));
+  [ST, Flip, Split, window.CustomEase].filter(Boolean).forEach(p => gs.registerPlugin(p));
   window.CustomEase?.create('energy', '.32,.72,0,1');
   window.CustomEase?.create('recordSlide', recordSlide.ease);
   window.CustomEase?.create('recordFlip', recordFlip.ease);
@@ -208,7 +209,6 @@ const dialog = $('#production');
 const pickup = $('.pickup');
 const pickupHome = pickup.parentElement;
 const pickupDeck = $('.pickup-deck');
-const pickupSeat = $('.pickup-seat');
 const pickupDisc = $('.pickup-disc');
 const pickupLabel = $('.pickup-label');
 const pickupArm = $('.pickup-arm');
@@ -337,51 +337,63 @@ new IntersectionObserver(e => { visible = e[0].isIntersecting; syncSpin(); }, { 
 document.addEventListener('visibilitychange', syncSpin);
 
 /* ---------- Scroll handoff from gallery to pickup ---------- */
-const clampUnit = value => Math.min(1, Math.max(0, value));
-const mix = (from, to, progress) => from + (to - from) * progress;
 let pickupFrame = 0;
+let pickupEntrance;
 let projectPickupSource;
-const projectPickupArrival = { progress: 1 };
 const easePickupSpeed = speed => gs.to(pickupSpin, { timeScale: speed, duration: .22, ease: 'power2.out', overwrite: true });
 const settlePickupSpeed = gs?.delayedCall(.15, () => easePickupSpeed(1)).pause();
+
+function hidePickup() {
+  if (pickupEntrance) {
+    pickupEntrance.kill();
+    Flip.killFlipsOf(pickupDisc);
+    gs.set([pickupDisc, pickupDeck, pickupArm], { clearProps: 'transform,opacity,visibility' });
+    pickupEntrance = null;
+  }
+  pickupSpin?.pause();
+  pickup.hidden = true;
+}
+
+function animatePickupArrival(source) {
+  const seat = pickupDisc.getBoundingClientRect();
+  const platter = $('.platter', discs[current]);
+  const angle = Number(gs.getProperty(platter, 'rotation'));
+  pickupSpin.progress(((angle % 360) + 360) % 360 / 360).pause();
+
+  gs.set(pickupDisc, {
+    x: source.left - seat.left,
+    y: source.top - seat.top,
+    scaleX: source.width / seat.width,
+    scaleY: source.height / seat.height
+  });
+  const sourceState = Flip.getState(pickupDisc, { simple: true });
+  gs.set(pickupDisc, { clearProps: 'transform' });
+  const travelTime = .56;
+  const flight = Flip.from(sourceState, { duration: travelTime, ease: slideEase, scale: true, simple: true });
+  pickupEntrance = gs.timeline({ onComplete: queuePickup })
+    .add(flight, 0)
+    .from(pickupDeck, { opacity: 0, duration: .28, ease: 'power2.out', clearProps: 'opacity' }, .12)
+    .fromTo(pickupArm, { rotation: -28, opacity: 0 },
+      { rotation: 34, opacity: 1, duration: .23, ease: 'power2.out', clearProps: 'transform,opacity' }, travelTime);
+}
 
 function renderPickup() {
   pickupFrame = 0;
   const field = stage.getBoundingClientRect();
-  const travel = clampUnit((field.height * .9 - field.bottom) / (field.height * .58));
   const animate = moving();
-  const show = dialog.open || (animate ? travel > 0 : field.bottom <= 0);
-  const progress = animate ? (dialog.open ? projectPickupArrival.progress : travel) : 1;
-  const retained = show && animate && !dialog.open ? 1 - clampUnit(progress / .28) : 1;
-  stage.style.setProperty('--record-retained', retained);
-  if (show && pickup.hidden && pickupSpin && animate && progress < 1) {
-    const angle = Number(gs.getProperty($('.platter', discs[current]), 'rotation'));
-    pickupSpin.progress(((angle % 360) + 360) % 360 / 360);
-  }
-  pickup.hidden = !show;
+  const show = dialog.open || field.bottom <= (animate ? field.height * .9 : 0);
+  stage.style.setProperty('--record-retained', show && animate && Flip && !dialog.open ? 0 : 1);
   if (!show) {
-    pickupSpin?.pause();
+    if (!pickup.hidden) hidePickup();
     return;
   }
-
-  const seat = pickupSeat.getBoundingClientRect();
-  const source = progress < 1
-    ? (dialog.open ? projectPickupSource : discs[current].getBoundingClientRect())
-    : seat;
-  // On phones the record reaches the side gutter before descending past the text.
-  const narrow = mobile();
-  const across = narrow ? clampUnit(progress / .6) : progress;
-  const down = narrow ? clampUnit((progress - .6) / .4) : progress;
-  const x = mix(source.left, seat.left, across);
-  const y = mix(source.top, seat.top, down);
-  const scaleX = mix(source.width / seat.width, 1, across);
-  const scaleY = mix(source.height / seat.height, 1, across);
-  pickupDisc.style.transform = `translate3d(${x}px,${y}px,0) scale(${scaleX},${scaleY})`;
-  pickupDisc.style.opacity = clampUnit(progress / .2);
-  pickupDeck.style.opacity = clampUnit((progress - .42) / .42);
-  pickupArm.style.opacity = clampUnit((progress - .82) / .18);
-
-  if (animate && !paused && !document.hidden) pickupSpin?.play();
+  if (pickup.hidden) {
+    const source = dialog.open ? projectPickupSource : discs[current].getBoundingClientRect();
+    pickup.hidden = false;
+    if (animate && Flip && source && source.bottom > 0 && source.top < innerHeight) animatePickupArrival(source);
+  }
+  if (!animate && pickupEntrance?.isActive()) pickupEntrance.progress(1);
+  if (animate && !paused && !document.hidden && !pickupEntrance?.isActive()) pickupSpin?.play();
   else pickupSpin?.pause();
 }
 
@@ -540,16 +552,12 @@ function revealProduction() {
 function openProduction() {
   if (busy || dialog.open) return;
   busy = true; returnFocus = document.activeElement;
-  projectPickupSource = discs[current].getBoundingClientRect();
-  const canFly = moving() && projectPickupSource.bottom > 0 && projectPickupSource.top < innerHeight;
-  projectPickupArrival.progress = canFly ? 0 : 1;
-  pickup.hidden = true;
+  const source = discs[current].getBoundingClientRect();
+  projectPickupSource = pickup.hidden && source.bottom > 0 && source.top < innerHeight ? source : null;
+  hidePickup();
   dialog.append(pickup);
   fillProduction(); lenis?.stop(); document.documentElement.style.overflow = 'hidden';
   dialog.showModal(); dialog.scrollTop = 0; syncSpin();
-  if (canFly) gs.to(projectPickupArrival, {
-    progress: 1, delay: .24, duration: .62, ease: slideEase, onUpdate: queuePickup
-  });
   $('.p-close').focus({ preventScroll: true });
   try { history.replaceState(null, '', '#' + projects[current].title.toLowerCase().replace(/[^a-z0-9]+/g, '-')); } catch {}
   if (moving()) {
@@ -561,7 +569,7 @@ function closeProduction() {
   if (!dialog.open || busy) return;
   busy = true;
   const done = () => {
-    pickup.hidden = true;
+    hidePickup();
     pickupHome.insertBefore(pickup, dialog);
     dialog.close(); dialog.style.clipPath = ''; stopReels(); document.documentElement.style.overflow = '';
     lenis?.start(); returnFocus?.focus({ preventScroll: true }); busy = false; syncSpin();
