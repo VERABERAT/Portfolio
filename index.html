@@ -21,7 +21,7 @@
 <script src="assets/media.js" defer></script>
 <script src="assets/archive.js" defer></script>
 </head>
-<body class="is-loading">
+<body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="ig-heart" viewBox="0 0 24 24"><path d="M12 20.3S3.5 15.2 3.5 9.2A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 8.5 2.6c0 6-8.5 11.1-8.5 11.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="ig-comment" viewBox="0 0 24 24"><path d="M20.6 16.5A9 9 0 1 0 17 20.2l4 1-.4-4.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
@@ -35,13 +35,6 @@
 <a class="skip" href="#archive" data-t="skip">İşlere geç</a>
 <div class="reading-progress" aria-hidden="true"></div>
 
-<div class="loader" aria-hidden="true">
-  <span class="loader-name">Berat Erdoğan</span>
-  <span class="loader-year">2026</span>
-  <span class="loader-status"><span data-t="loading">Plaklar hazırlanıyor</span> <i class="loader-spin">◌</i></span>
-  <span class="loader-count">0</span>
-</div>
-
 <header class="topbar">
   <a href="#top" class="topbar-mark" aria-label="Berat Erdoğan">BE<span>©</span></a>
   <nav class="topbar-nav" aria-label="Ana menü"><a href="#archive" data-t="work" aria-current="true">İşler</a><a href="#about" data-t="about">Hakkımda</a><a href="#lab" data-t="lab">Lab</a><a href="#contact" data-t="contact">İletişim</a></nav>
@@ -52,7 +45,10 @@
 <section class="archive" id="archive" aria-labelledby="archive-title">
   <h1 class="visually-hidden">Berat Erdoğan — <span data-t="intro">Tasarımcı & Art Director</span></h1>
 
-  <nav class="cat-nav" aria-label="Kategoriler"></nav>
+  <div class="gallery-nav">
+    <button type="button" class="cat archive-toggle" aria-expanded="false" aria-controls="archive-categories" hidden>Tüm işler</button>
+    <nav class="cat-nav" id="archive-categories" aria-label="Kategoriler" hidden></nav>
+  </div>
 
   <aside class="credits" aria-live="polite">
     <h2 class="credits-title" id="archive-title" lang="en">D’S Damat</h2>
@@ -66,7 +62,6 @@
   </aside>
 
   <div class="stage" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Proje galerisi">
-    <svg class="scribble" viewBox="-60 -60 120 120" aria-hidden="true"><path/></svg>
     <ul class="stage-fallback">
       <li><img src="assets/vinyl/ds-damat-label.webp" alt="D’S Damat — plak kapağı" width="400" height="400"><span>D’S Damat</span></li>
       <li><img src="assets/vinyl/yatsan-label.webp" alt="Yatsan — plak kapağı" width="400" height="400"><span>Yatsan</span></li>
@@ -91,12 +86,11 @@
 
   <div class="notes" aria-live="polite">
     <p class="note"><span class="note-label" data-t="summaryLabel">Proje</span><span class="note-text n-summary"></span></p>
-    <p class="note"><span class="note-label" data-t="madeLabel">Yaptıklarım</span><span class="note-text n-focus"></span></p>
   </div>
 
   <div class="archive-foot">
     <p class="archive-who"><strong>Berat Erdoğan</strong> <span data-t="intro">Tasarımcı & Art Director</span></p>
-    <p class="archive-count"><span data-t="archive">Projeler</span> <span class="count-now">01</span> / <span class="count-all">12</span></p>
+    <p class="archive-count"><span data-t="selectedWork">Seçili işler</span> <span class="count-now">01</span> / <span class="count-all">15</span></p>
     <div class="archive-controls">
       <p class="archive-hint" data-t="hint">← → gez · Space çevir · Enter aç</p>
       <button class="ctl motion-toggle" aria-pressed="false" aria-label="Plak hareketini durdur">Ⅱ</button>

@@ -156,18 +156,25 @@ const translations = {
 const DATA = window.PORTFOLIO || { categories: [], projects: [] };
 const projects = DATA.projects.filter(p => !p.hidden);
 const extra = projects.map(p => ({ kind: p.kind, status: p.status, cat: p.cat }));
-
-
+const featuredIds = new Set([
+  'ds-damat', 'yatsan', 'koton', 'wella', 'tetra-pak', 'reality',
+  'kolpa', 'lumio', 'dreamroll', 'smart-locker', 'imece', 'kakule',
+  'tus-bodrum', 'kasten', 'miu-miu'
+]);
+const allIndices = projects.map((_, i) => i);
+const featuredIndices = allIndices.filter(i => featuredIds.has(projects[i].media));
+const initialIndices = featuredIndices.length ? featuredIndices : allIndices;
+let galleryIndices = initialIndices;
 
 // Strings added for the record-archive homepage.
 Object.assign(translations.tr, {
-  loading: 'Plaklar hazırlanıyor', typeLabel: 'Tür', yearLabel: 'Yıl', statusLabel: 'Durum',
-  summaryLabel: 'Proje', madeLabel: 'Yaptıklarım', nextLabel: 'Sıradaki',
+  typeLabel: 'Tür', yearLabel: 'Yıl', statusLabel: 'Durum',
+  summaryLabel: 'Proje', nextLabel: 'Sıradaki', selectedWork: 'Seçili işler', allWork: 'Tüm işler',
   hint: '← → gez · Space çevir · Enter aç', flip: 'Çevir'
 });
 Object.assign(translations.en, {
-  loading: 'Preparing records', typeLabel: 'Type', yearLabel: 'Year', statusLabel: 'Status',
-  summaryLabel: 'Project', madeLabel: 'What I did', nextLabel: 'Up next',
+  typeLabel: 'Type', yearLabel: 'Year', statusLabel: 'Status',
+  summaryLabel: 'Project', nextLabel: 'Up next', selectedWork: 'Selected work', allWork: 'All work',
   hint: '← → browse · Space flip · Enter open', flip: 'Flip'
 });
 
@@ -193,8 +200,7 @@ const ease = window.CustomEase ? 'energy' : 'power3.out';
 const stage = $('.stage');
 const dialog = $('#production');
 window.PortfolioMedia?.render(projects, $('.p-next', dialog));
-const scribble = $('.scribble path');
-let lang = 'tr', current = 0, lenis, busy = false, returnFocus, drag = null, blockClick = 0;
+let lang = 'tr', current = galleryIndices[0], lenis, busy = false, returnFocus, drag = null, blockClick = 0;
 let visible = true, paused = false;
 try { const s = localStorage.getItem('portfolio-language'); if (s === 'tr' || s === 'en') lang = s; } catch {}
 
@@ -214,14 +220,15 @@ const discs = projects.map((p, i) => {
   b.innerHTML =
     '<span class="disc-body">' +
       '<span class="disc-face disc-front"><span class="platter"><img src="' + RECORD + '" alt="" draggable="false">' +
-        '<span class="disc-label"><img src="' + p.image + '" alt="" draggable="false"><b>' + upHTML(p.title) + '</b></span><span class="disc-hole"></span></span></span>' +
-      '<span class="disc-face disc-back"><img src="' + p.image + '" alt="" draggable="false"><span class="disc-index">BE—' + String(i + 1).padStart(3, '0') + '</span><span class="disc-hole"></span></span>' +
+        '<span class="disc-label"><img src="' + p.image + '" loading="lazy" alt="" draggable="false"><b>' + upHTML(p.title) + '</b></span><span class="disc-hole"></span></span></span>' +
+      '<span class="disc-face disc-back"><img src="' + p.image + '" loading="lazy" alt="" draggable="false"><span class="disc-index">BE—' + String(i + 1).padStart(3, '0') + '</span><span class="disc-hole"></span></span>' +
     '</span>';
   stage.append(b);
   return b;
 });
 /* ---------- Category chips ---------- */
 const catNav = $('.cat-nav');
+const archiveToggle = $('.archive-toggle');
 const catButtons = categories.map(c => {
   const first = extra.findIndex(x => x.cat === c.id);
   const count = extra.filter(x => x.cat === c.id).length;
@@ -233,16 +240,25 @@ const catButtons = categories.map(c => {
   return b;
 });
 function syncCats() {
+  const showingAll = galleryIndices === allIndices && initialIndices !== allIndices;
+  archiveToggle.hidden = initialIndices.length === allIndices.length;
+  archiveToggle.setAttribute('aria-expanded', String(showingAll));
+  archiveToggle.textContent = translations[lang][showingAll ? 'selectedWork' : 'allWork'];
+  catNav.hidden = !showingAll;
   catNav.setAttribute('aria-label', lang === 'tr' ? 'Kategoriler' : 'Categories');
   catButtons.forEach((b, k) => {
     $('.cat-name', b).textContent = categories[k][lang];
     b.setAttribute('aria-pressed', String(extra[current].cat === categories[k].id));
   });
 }
+archiveToggle.addEventListener('click', () => {
+  galleryIndices = galleryIndices === allIndices ? initialIndices : allIndices;
+  select(galleryIndices.includes(current) ? current : galleryIndices[0], false);
+});
 const spins = gs ? discs.map(d => gs.to($('.platter', d), { rotation: '+=360', duration: 24, repeat: -1, ease: 'none', paused: true })) : [];
 
 function syncSpin() {
-  const run = moving() && visible && !paused && !document.hidden && !dialog.open && !drag?.active && !document.body.classList.contains('is-loading');
+  const run = moving() && visible && !paused && !document.hidden && !dialog.open && !drag?.active;
   spins.forEach((t, i) => (run && i === current ? t.play() : t.pause()));
   const btn = $('.motion-toggle');
   btn.disabled = reduce.matches || !gs;
@@ -308,17 +324,27 @@ document.addEventListener('visibilitychange', syncSpin);
 /* ---------- Layout ---------- */
 const mobile = () => innerWidth <= 600;
 function offsetOf(i) {
-  let o = i - current;
-  const n = discs.length;
+  let o = galleryIndices.indexOf(i) - galleryIndices.indexOf(current);
+  const n = galleryIndices.length;
   if (o > n / 2) o -= n;
   if (o < -n / 2) o += n;
   return o;
 }
+function projectAtOffset(offset) {
+  const position = galleryIndices.indexOf(current);
+  return galleryIndices[(position + offset + galleryIndices.length) % galleryIndices.length];
+}
 function layout(animate = true, dx = 0) {
-  const size = discs[0].offsetWidth || 400;
+  discs[current].hidden = false;
+  const size = discs[current].offsetWidth || 400;
   const gap = size * (mobile() ? 1.02 : .92);
   discs.forEach((d, i) => {
+    const inGallery = galleryIndices.includes(i);
     const o = offsetOf(i), active = o === 0;
+    d.hidden = !inGallery;
+    if (!inGallery) return;
+    const onStage = Math.abs(o) <= 1;
+    d.inert = !onStage;
     const tilt = mobile() ? 'rotateX(24deg) rotateZ(-10deg)' : 'rotateX(38deg) rotateZ(-18deg)';
     const x = o * gap + dx, y = -o * size * (mobile() ? .04 : .08), s = active ? 1 : .74;
     d.setAttribute('aria-current', String(active));
@@ -326,29 +352,10 @@ function layout(animate = true, dx = 0) {
     d.setAttribute('aria-label', projects[i].title + (active ? '' : (lang === 'tr' ? ' — seç' : ' — select')));
     d.style.zIndex = active ? 3 : 2 - Math.abs(o);
     const t = 'translate3d(' + x + 'px,' + y + 'px,0) ' + tilt + ' scale(' + s + ')';
-    if (gs) gs.to(d, { transform: t, opacity: Math.abs(o) > 1 ? 0 : 1, duration: animate && moving() ? 1 : 0, ease, overwrite: 'auto' });
-    else d.style.transform = t;
+    const opacity = active ? 1 : onStage ? .55 : 0;
+    if (gs) gs.to(d, { transform: t, opacity, duration: animate && moving() ? .55 : 0, ease, overwrite: 'auto' });
+    else { d.style.transform = t; d.style.opacity = opacity; }
   });
-}
-
-/* Hand-drawn loop around the front record */
-function scribblePath() {
-  const turns = 1.12, steps = 140, ph = Math.random() * 6.28, ph2 = Math.random() * 6.28;
-  let d = '';
-  for (let k = 0; k <= steps; k++) {
-    const t = (k / steps) * turns * Math.PI * 2;
-    const r = 50 * (1 + .045 * Math.sin(3 * t + ph) + .025 * Math.sin(7 * t + ph2) - .05 * (k / steps));
-    const x = Math.cos(t) * r * 1.02, y = Math.sin(t) * r;
-    d += (k ? 'L' : 'M') + x.toFixed(2) + ' ' + y.toFixed(2);
-  }
-  return d;
-}
-function drawScribble() {
-  scribble.setAttribute('d', scribblePath());
-  scribble.parentNode.style.rotate = '';
-  if (!moving()) { scribble.style.strokeDasharray = ''; scribble.style.strokeDashoffset = ''; return; }
-  const len = scribble.getTotalLength();
-  gs.fromTo(scribble, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 1.1, delay: .35, ease: 'power2.inOut', overwrite: true });
 }
 
 /* ---------- Content ---------- */
@@ -369,15 +376,16 @@ function fillArchive(animate) {
   $('.c-role').textContent = d.role;
   $('.c-focus').textContent = d.focus;
   setUp($('.n-summary'), d.summary);
-  setUp($('.n-focus'), d.role);
-  $('.count-now').textContent = String(current + 1).padStart(2, '0');
-  $('.count-all').textContent = String(projects.length).padStart(2, '0');
+  const position = galleryIndices.indexOf(current) + 1;
+  const total = galleryIndices.length;
+  $('.archive-count [data-t]').textContent = translations[lang][galleryIndices === allIndices ? 'allWork' : 'selectedWork'];
+  $('.count-now').textContent = String(position).padStart(2, '0');
+  $('.count-all').textContent = String(total).padStart(2, '0');
   const flipped = discs[current].classList.contains('flipped');
   $('.flip-toggle').setAttribute('aria-pressed', String(flipped));
-  stage.setAttribute('aria-label', (lang === 'tr' ? 'Proje galerisi: ' : 'Project gallery: ') + p.title + ', ' + (current + 1) + ' / ' + projects.length);
+  stage.setAttribute('aria-label', (lang === 'tr' ? 'Proje galerisi: ' : 'Project gallery: ') + p.title + ', ' + position + ' / ' + total);
   if (animate && moving()) {
-    gs.fromTo(['.credits-title', '.credits-rows > div'], { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: .6, stagger: .05, ease, overwrite: true });
-    gs.fromTo('.note', { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: .6, stagger: .08, delay: .1, ease, overwrite: true });
+    gs.fromTo(['.credits-title', '.note'], { y: 6, opacity: .5 }, { y: 0, opacity: 1, duration: .32, ease, overwrite: true });
   }
 }
 function setFlip(d, on, animate = true) {
@@ -386,8 +394,8 @@ function setFlip(d, on, animate = true) {
 }
 function select(i, animate = true) {
   setFlip(discs[current], false, animate);
-  current = (i + projects.length) % projects.length;
-  layout(animate); fillArchive(animate); drawScribble(); syncSpin();
+  current = i;
+  layout(animate); fillArchive(animate); syncSpin();
 }
 function flip() {
   setFlip(discs[current], !discs[current].classList.contains('flipped'));
@@ -396,7 +404,7 @@ function flip() {
 
 /* ---------- Production view ---------- */
 function fillProduction() {
-  const p = projects[current], d = p[lang], x = extra[current], n = projects[(current + 1) % projects.length];
+  const p = projects[current], d = p[lang], x = extra[current], n = projects[projectAtOffset(1)];
   const title = $('.p-title');
   title.innerHTML = '';
   const words = p.title.split(' ');
@@ -451,13 +459,14 @@ $('.p-close').addEventListener('click', closeProduction);
 $$('[data-open]').forEach(b => b.addEventListener('click', () => {
   const i = projects.findIndex(p => p.media === b.dataset.open);
   if (i < 0 || dialog.open) return;
+  if (!galleryIndices.includes(i)) galleryIndices = allIndices;
   select(i, false); openProduction();
 }));
 dialog.addEventListener('cancel', e => { e.preventDefault(); closeProduction(); });
 $('.p-next').addEventListener('click', () => {
   if (busy) return; busy = true;
   const swap = () => {
-    select(current + 1, false); fillProduction(); dialog.scrollTop = 0; revealProduction(); busy = false;
+    select(projectAtOffset(1), false); fillProduction(); dialog.scrollTop = 0; revealProduction(); busy = false;
   };
   if (moving()) {
     gs.timeline({ onComplete: swap })
@@ -468,11 +477,11 @@ $('.p-next').addEventListener('click', () => {
 });
 
 /* ---------- Input ---------- */
-$('.prev').addEventListener('click', () => select(current - 1));
-$('.next').addEventListener('click', () => select(current + 1));
+$('.prev').addEventListener('click', () => select(projectAtOffset(-1)));
+$('.next').addEventListener('click', () => select(projectAtOffset(1)));
 $('.flip-toggle').addEventListener('click', flip);
 stage.addEventListener('keydown', e => {
-  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); select(current + (e.key === 'ArrowRight' ? 1 : -1)); }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); select(projectAtOffset(e.key === 'ArrowRight' ? 1 : -1)); }
   else if (e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); flip(); }
   else if (e.key === 'Enter') { e.preventDefault(); openProduction(); }
 });
@@ -495,7 +504,7 @@ function endDrag(e) {
   const f = drag; cancelAnimationFrame(f.frame); drag = null; stage.classList.remove('dragging');
   if (stage.hasPointerCapture(e.pointerId)) stage.releasePointerCapture(e.pointerId);
   if (!f.active) return;
-  if (e.type !== 'pointercancel' && Math.abs(f.dx) > Math.min(70, stage.clientWidth * .1)) select(current + (f.dx < 0 ? 1 : -1));
+  if (e.type !== 'pointercancel' && Math.abs(f.dx) > Math.min(70, stage.clientWidth * .1)) select(projectAtOffset(f.dx < 0 ? 1 : -1));
   else { layout(); syncSpin(); }
 }
 stage.addEventListener('pointerup', endDrag);
@@ -504,7 +513,7 @@ let wheelLock = 0;
 stage.addEventListener('wheel', e => {
   if (Math.abs(e.deltaX) < Math.abs(e.deltaY) || Math.abs(e.deltaX) < 10) return;
   e.preventDefault(); if (performance.now() < wheelLock) return;
-  wheelLock = performance.now() + 750; select(current + (e.deltaX > 0 ? 1 : -1));
+  wheelLock = performance.now() + 750; select(projectAtOffset(e.deltaX > 0 ? 1 : -1));
 }, { passive: false });
 if (gs) stage.addEventListener('pointermove', e => {
   if (!fine.matches || !moving() || drag?.active) return;
@@ -534,40 +543,9 @@ function setLanguage(next) {
 }
 $$('[data-lang]').forEach(b => b.addEventListener('click', () => setLanguage(b.dataset.lang)));
 
-/* ---------- Loader, then entrance ---------- */
-function preload() {
-  const srcs = [RECORD, ...projects.map(p => p.image)];
-  let loaded = 0;
-  const count = $('.loader-count'), shown = { v: 0 };
-  const bump = () => {
-    loaded++;
-    const target = Math.round((loaded / srcs.length) * 100);
-    if (moving()) gs.to(shown, { v: target, duration: .6, ease: 'power2.out', onUpdate: () => (count.textContent = Math.round(shown.v)) });
-    else count.textContent = target;
-  };
-  const jobs = srcs.map(src => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => { bump(); res(); }; i.src = src; }));
-  const minTime = new Promise(r => setTimeout(r, moving() ? 1300 : 0));
-  const maxTime = new Promise(r => setTimeout(r, 6000));
-  return Promise.race([Promise.all([...jobs, minTime]), maxTime]);
-}
-function enter() {
-  const finish = () => { document.body.classList.remove('is-loading'); syncSpin(); };
-  if (!moving()) { finish(); drawScribble(); return; }
-  gs.timeline({ defaults: { ease } })
-    .to('.loader-count', { yPercent: -40, opacity: 0, duration: .5 })
-    .to('.loader', { clipPath: 'inset(0 0 100% 0)', duration: .9, onComplete: finish }, .15)
-    .from('.topbar > *', { y: -14, opacity: 0, duration: .7, stagger: .06 }, .5)
-    .from('.disc', { y: '+=180', opacity: 0, duration: 1.3, stagger: .09, clearProps: 'opacity' }, .45)
-    .from(['.credits-title', '.credits-rows > div', '.archive-note'], { y: 16, opacity: 0, duration: .7, stagger: .05 }, .8)
-    .from('.note', { y: 16, opacity: 0, duration: .7, stagger: .08 }, .95)
-    .from('.archive-foot > *', { y: 12, opacity: 0, duration: .6, stagger: .06 }, 1)
-    .add(drawScribble, .9);
-}
-
-setLanguage(lang); select(0, false);
-preload().then(() => document.fonts.ready).then(() => {
-  if (dialog.open) return;
-  enter();
+/* ---------- Initialize gallery and scroll effects ---------- */
+setLanguage(lang);
+document.fonts.ready.then(() => {
   if (!gs || !ST) return;
   gs.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
     gs.utils.toArray('.reveal').forEach(el => gs.from(el, { y: 35, opacity: 0, duration: .8, ease, scrollTrigger: { trigger: el, start: 'top 93%', once: true } }));
@@ -588,7 +566,7 @@ preload().then(() => document.fonts.ready).then(() => {
   });
   ST.refresh();
 });
-reduce.addEventListener('change', () => { layout(false); syncSpin(); drawScribble(); });
+reduce.addEventListener('change', () => { layout(false); syncSpin(); });
 
 // Keep the nav's active dot in step with the section in view.
 const navLinks = $$('.topbar-nav a');

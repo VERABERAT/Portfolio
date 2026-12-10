@@ -1,21 +1,9 @@
-/* Record archive — homepage gallery, loader and production view.
+/* Record archive — homepage gallery and production view.
    Black & white only (--white / --black), one sans family, hairline rules.
    Loaded after portfolio.css and vinyl.css. */
 
 .visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .meta,.credits-rows dt,.note-label,.p-rows dt,.p-k,.p-next-label{font-size:10px;font-weight:500;line-height:1.3;letter-spacing:.08em;text-transform:uppercase}
-
-/* ---------- Loader ---------- */
-.loader{display:none}
-.js .loader{display:block;position:fixed;inset:0;z-index:200;background:var(--white);color:var(--black);pointer-events:none;animation:loader-failsafe .01s 7s forwards}
-.js body:not(.is-loading) .loader{display:none}
-.loader-name,.loader-year{position:absolute;top:50%;transform:translateY(-50%);font-size:14px;letter-spacing:-.01em}
-.loader-name{left:var(--pad)}.loader-year{right:var(--pad);font-variant-numeric:tabular-nums}
-.loader-status{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap}
-.loader-spin{display:inline-block;font-style:normal;animation:spin 1.2s linear infinite}
-.loader-count{position:absolute;left:50%;bottom:10vh;transform:translateX(-50%);font-size:clamp(64px,9vw,132px);font-weight:500;line-height:1;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes loader-failsafe{to{opacity:0;visibility:hidden}}
 
 /* ---------- Top bar ---------- */
 .topbar{position:fixed;top:0;left:0;right:0;z-index:60;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px var(--pad);background:var(--white);color:var(--black)}
@@ -40,8 +28,8 @@
 .stage.dragging{cursor:grabbing}
 .stage:focus-visible .disc[aria-current=true] .disc-body{outline:2px solid var(--black);outline-offset:10px;border-radius:50%}
 .js .stage-fallback{display:none}
-.stage-fallback{position:absolute;inset:auto var(--pad) 190px;display:flex;gap:20px;justify-content:center;list-style:none;margin:0;padding:0}
-.stage-fallback li{width:min(26vw,260px);font-size:14px}
+.stage-fallback{position:absolute;inset:auto var(--pad) 190px;display:flex;gap:20px;overflow-x:auto;list-style:none;margin:0;padding:0}
+.stage-fallback li{flex:0 0 min(50vw,260px);font-size:14px}
 .stage-fallback img{width:100%;height:auto;margin-bottom:8px}
 
 .disc{--size:min(50vh,40vw);position:absolute;left:52%;top:50%;width:var(--size);height:var(--size);margin:calc(var(--size)/-2) 0 0 calc(var(--size)/-2);padding:0;border-radius:50%;transform-style:preserve-3d;will-change:transform;cursor:inherit}
@@ -60,10 +48,8 @@ html:not(.gsap) .disc.flipped .disc-body{transform:rotateY(180deg)}
 .disc-back:after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 1px var(--black),inset 0 0 0 7px var(--white),inset 0 0 0 8px var(--black)}
 .disc-back .disc-index{position:absolute;left:50%;top:6%;transform:translateX(-50%);padding:2px 6px;background:var(--white);font-size:10px;letter-spacing:.08em}
 
-.scribble{position:absolute;z-index:3;left:52%;top:50%;width:calc(min(50vh,40vw) * 1.26);height:calc(min(50vh,40vw) * 1.26);transform:translate(-50%,-50%) rotateX(38deg) rotateZ(-18deg);pointer-events:none;overflow:visible}
-.scribble path{fill:none;stroke:var(--black);stroke-width:.55;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-width:1.6px}
 
-.notes{position:absolute;z-index:4;left:50%;bottom:92px;transform:translateX(-50%);display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,80px);width:min(720px,calc(100% - 2*var(--pad)));text-align:center}
+.notes{position:absolute;z-index:4;left:50%;bottom:92px;transform:translateX(-50%);display:grid;width:min(560px,calc(100% - 2*var(--pad)));text-align:center}
 .note{display:flex;flex-direction:column;align-items:center;gap:8px}
 .note-text{font-size:clamp(16px,1.45vw,22px);font-weight:500;line-height:1.12;letter-spacing:-.03em;text-transform:uppercase;text-wrap:balance}
 
@@ -126,7 +112,6 @@ html:not(.gsap) .disc.flipped .disc-body{transform:rotateY(180deg)}
   .archive-note{display:none}
   .archive-hint{display:none}
   .disc{--size:min(46vh,58vw)}
-  .scribble{width:calc(min(46vh,58vw) * 1.26);height:calc(min(46vh,58vw) * 1.26)}
   .p-body{grid-template-columns:1fr}
   .p-note{justify-self:start;text-align:left}
 }
@@ -137,7 +122,6 @@ html:not(.gsap) .disc.flipped .disc-body{transform:rotateY(180deg)}
   .credits{position:relative;top:auto;left:auto;width:100%;order:2;margin-top:8px}
   .stage{position:relative;inset:auto;order:1;height:min(104vw,500px)}
   .disc{--size:74vw;top:50%}
-  .scribble{top:50%;left:50%;width:calc(74vw * 1.26);height:calc(74vw * 1.26);transform:translate(-50%,-50%) rotateX(24deg) rotateZ(-10deg)}
   .disc{left:50%}
   .notes{position:relative;left:auto;bottom:auto;transform:none;order:3;width:100%;grid-template-columns:1fr;gap:18px;margin:28px 0}
   .archive-foot{position:relative;left:auto;right:auto;bottom:auto;order:4;grid-template-columns:1fr auto;gap:12px}
@@ -151,7 +135,6 @@ html:not(.gsap) .disc.flipped .disc-body{transform:rotateY(180deg)}
 }
 @media (prefers-reduced-motion:reduce){
   .disc-body,.p-next-disc,.topbar-nav a:after{transition:none}
-  .loader-spin{animation:none}
 }
 .gsap .disc-body{transition:none}
 html:not(.js) .credits,html:not(.js) .notes,html:not(.js) .archive-controls{display:none}
@@ -253,14 +236,14 @@ html:not(.js) .credits,html:not(.js) .notes,html:not(.js) .archive-controls{disp
 @media(max-width:700px){.case-stories--few,.case-reels--few{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Category chips */
-.cat-nav{position:absolute;z-index:6;top:66px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px;width:max-content;max-width:calc(100% - 2*var(--pad) - 2*min(320px,30vw) - 40px);font-size:14px}
+.gallery-nav{position:absolute;z-index:6;top:66px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px;width:max-content;max-width:calc(100% - 2*var(--pad) - 2*min(320px,30vw) - 40px);font-size:14px}
 .cat{display:inline-flex;align-items:flex-start;gap:4px;min-height:32px;padding:4px 0;font:inherit;letter-spacing:-.01em;color:inherit;background:none;border:0;cursor:pointer;text-underline-offset:4px}
 .cat sup{font-size:10px;letter-spacing:.02em;line-height:1.6}
 .cat:hover .cat-name,.cat[aria-pressed="true"] .cat-name{text-decoration:underline;text-decoration-thickness:1px}
 .cat[aria-pressed="true"]::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:currentColor;align-self:flex-start;margin:calc(1px + .6em) 4px 0 0}
 .cat:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-@media(max-width:600px){.cat-nav{position:relative;top:auto;left:auto;transform:none;width:auto;max-width:none;order:1;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:0 16px;margin-top:4px;font-size:13px}.cat{min-height:44px}}
-@media(min-width:601px) and (max-width:900px){.cat-nav{left:auto;right:var(--pad);transform:none;flex-direction:column;align-items:flex-end;gap:0;max-width:none}}
+@media(max-width:600px){.gallery-nav{position:relative;top:auto;left:auto;transform:none;width:auto;max-width:none;order:1;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:0 16px;margin-top:4px;font-size:13px}.cat{min-height:44px}}
+@media(min-width:601px) and (max-width:900px){.gallery-nav{left:auto;right:var(--pad);transform:none;flex-direction:column;align-items:flex-end;gap:0;max-width:none}}
 
 /* Behance / App Store link near the top */
 .p-cta{margin-top:28px}
@@ -289,3 +272,16 @@ body{font-variant-emoji:text}
 .spotify-dock[hidden]{display:none}
 .spotify-slot iframe{display:block;border:0}
 @media(max-width:600px){.spotify-dock{position:fixed;left:16px;right:16px;bottom:16px;width:auto;z-index:30}}
+
+.gallery-nav{flex-direction:column;align-items:center;gap:6px}
+.cat-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px}
+.cat-nav[hidden],.archive-toggle[hidden],.disc[hidden]{display:none}
+.archive-toggle{align-items:center;text-decoration:underline}
+@media(max-width:600px){
+  .gallery-nav{flex-direction:column;align-items:flex-start}
+  .cat-nav{justify-content:flex-start}
+}
+@media(min-width:601px) and (max-width:900px){
+  .gallery-nav{align-items:flex-end}
+  .cat-nav{flex-direction:column;align-items:flex-end}
+}
