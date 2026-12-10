@@ -365,10 +365,14 @@ function renderPickup() {
 
   const seat = pickupSeat.getBoundingClientRect();
   const source = progress < 1 ? discs[current].getBoundingClientRect() : seat;
-  const x = mix(source.left, seat.left, progress);
-  const y = mix(source.top, seat.top, progress);
-  const scaleX = mix(source.width / seat.width, 1, progress);
-  const scaleY = mix(source.height / seat.height, 1, progress);
+  // On phones the record reaches the side gutter before descending past the text.
+  const narrow = mobile();
+  const across = narrow ? clampUnit(progress / .6) : progress;
+  const down = narrow ? clampUnit((progress - .6) / .4) : progress;
+  const x = mix(source.left, seat.left, across);
+  const y = mix(source.top, seat.top, down);
+  const scaleX = mix(source.width / seat.width, 1, across);
+  const scaleY = mix(source.height / seat.height, 1, across);
   pickupDisc.style.transform = `translate3d(${x}px,${y}px,0) scale(${scaleX},${scaleY})`;
   pickupDisc.style.opacity = clampUnit(progress / .2);
   pickupDeck.style.opacity = clampUnit((progress - .42) / .42);
@@ -647,10 +651,13 @@ $$('[data-lang]').forEach(b => b.addEventListener('click', () => setLanguage(b.d
 setLanguage(lang);
 document.fonts.ready.then(() => {
   if (!gs || !ST) return;
-  gs.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+  const scrollEffects = gs.matchMedia();
+  scrollEffects.add('(prefers-reduced-motion: no-preference) and (min-width: 601px)', () => {
+    gs.to('.credits, .notes', { y: -60, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.archive', start: 'top top', end: '60% top', scrub: true } });
+  });
+  scrollEffects.add('(prefers-reduced-motion: no-preference)', () => {
     gs.utils.toArray('.reveal').forEach(el => gs.from(el, { y: 35, opacity: 0, duration: .8, ease, scrollTrigger: { trigger: el, start: 'top 93%', once: true } }));
     gs.fromTo('.reading-progress', { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: true } });
-    gs.to('.credits, .notes', { y: -60, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.archive', start: 'top top', end: '60% top', scrub: true } });
     const splits = [];
     if (Split) $$('.statement, .contact h2, .brand-intro h2').forEach(el => {
       splits.push(Split.create(el, { type: 'lines,words', mask: 'lines', autoSplit: true,
