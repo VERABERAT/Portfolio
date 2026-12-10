@@ -188,14 +188,20 @@ const gs = window.gsap;
 const ST = window.ScrollTrigger;
 const Split = window.SplitText;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const fine = matchMedia('(pointer: fine) and (hover: hover)');
 const moving = () => !!gs && !reduce.matches;
+// Let the record settle gradually after the initial motion.
+const recordSlide = { duration: .46, ease: '.25,.03,.22,1' };
+const recordFlip = { duration: .62, ease: '.32,.02,.22,1' };
 if (gs) {
   [ST, Split, window.CustomEase].filter(Boolean).forEach(p => gs.registerPlugin(p));
   window.CustomEase?.create('energy', '.32,.72,0,1');
+  window.CustomEase?.create('recordSlide', recordSlide.ease);
+  window.CustomEase?.create('recordFlip', recordFlip.ease);
   document.documentElement.classList.add('gsap');
 }
 const ease = window.CustomEase ? 'energy' : 'power3.out';
+const slideEase = window.CustomEase ? 'recordSlide' : 'power2.inOut';
+const flipEase = window.CustomEase ? 'recordFlip' : 'power2.inOut';
 
 const stage = $('.stage');
 const dialog = $('#production');
@@ -255,7 +261,7 @@ archiveToggle.addEventListener('click', () => {
   galleryIndices = galleryIndices === allIndices ? initialIndices : allIndices;
   select(galleryIndices.includes(current) ? current : galleryIndices[0], false);
 });
-const spins = gs ? discs.map(d => gs.to($('.platter', d), { rotation: '+=360', duration: 24, repeat: -1, ease: 'none', paused: true })) : [];
+const spins = gs ? discs.map(d => gs.to($('.platter', d), { rotation: '+=360', duration: 48, repeat: -1, ease: 'none', paused: true })) : [];
 
 function syncSpin() {
   const run = moving() && visible && !paused && !document.hidden && !dialog.open && !drag?.active;
@@ -337,24 +343,33 @@ function projectAtOffset(offset) {
 function layout(animate = true, dx = 0) {
   discs[current].hidden = false;
   const size = discs[current].offsetWidth || 400;
-  const gap = size * (mobile() ? 1.02 : .92);
+  const compact = mobile();
+  const gap = size * (compact ? .98 : .84);
+  const duration = animate && moving() ? recordSlide.duration : 0;
   discs.forEach((d, i) => {
     const inGallery = galleryIndices.includes(i);
-    const o = offsetOf(i), active = o === 0;
     d.hidden = !inGallery;
     if (!inGallery) return;
+    const o = offsetOf(i), active = o === 0;
     const onStage = Math.abs(o) <= 1;
     d.inert = !onStage;
-    const tilt = mobile() ? 'rotateX(24deg) rotateZ(-10deg)' : 'rotateX(38deg) rotateZ(-18deg)';
-    const x = o * gap + dx, y = -o * size * (mobile() ? .04 : .08), s = active ? 1 : .74;
+    const lane = Math.max(-2, Math.min(2, o));
+    const x = lane * gap + dx;
+    const y = -lane * size * .035;
+    const rotationX = (compact ? 19 : 29) + (active ? 0 : 5);
+    const rotationZ = (compact ? -8 : -12) + (active ? 0 : lane * 2);
+    const scale = active ? 1 : .82;
+    const opacity = active ? 1 : onStage ? .38 : 0;
     d.setAttribute('aria-current', String(active));
     d.tabIndex = active ? 0 : -1;
     d.setAttribute('aria-label', projects[i].title + (active ? '' : (lang === 'tr' ? ' — seç' : ' — select')));
     d.style.zIndex = active ? 3 : 2 - Math.abs(o);
-    const t = 'translate3d(' + x + 'px,' + y + 'px,0) ' + tilt + ' scale(' + s + ')';
-    const opacity = active ? 1 : onStage ? .55 : 0;
-    if (gs) gs.to(d, { transform: t, opacity, duration: animate && moving() ? .55 : 0, ease, overwrite: 'auto' });
-    else { d.style.transform = t; d.style.opacity = opacity; }
+    if (gs) {
+      gs.to(d, { x, y, rotationX, rotationZ, scale, opacity, duration, ease: slideEase, overwrite: true });
+    } else {
+      d.style.transform = `translate3d(${x}px, ${y}px, 0) rotateZ(${rotationZ}deg) rotateX(${rotationX}deg) scale(${scale})`;
+      d.style.opacity = opacity;
+    }
   });
 }
 
@@ -366,7 +381,7 @@ function setLink(el, p) {
   el.href = l.url;
   $('span', el).textContent = translations[lang][l.type === 'store' ? 'storeLink' : l.type === 'instagram' ? 'instaLink' : 'behanceLink'];
 }
-function fillArchive(animate) {
+function fillArchive() {
   const p = projects[current], d = p[lang], x = extra[current];
   setUp($('.credits-title'), p.title);
   $('.c-type').textContent = x.kind[lang];
@@ -384,18 +399,20 @@ function fillArchive(animate) {
   const flipped = discs[current].classList.contains('flipped');
   $('.flip-toggle').setAttribute('aria-pressed', String(flipped));
   stage.setAttribute('aria-label', (lang === 'tr' ? 'Proje galerisi: ' : 'Project gallery: ') + p.title + ', ' + position + ' / ' + total);
-  if (animate && moving()) {
-    gs.fromTo(['.credits-title', '.note'], { y: 6, opacity: .5 }, { y: 0, opacity: 1, duration: .32, ease, overwrite: true });
-  }
 }
 function setFlip(d, on, animate = true) {
   d.classList.toggle('flipped', on);
-  if (gs) gs.to($('.disc-body', d), { rotationY: on ? 180 : 0, rotationX: 0, duration: animate && moving() ? 1 : 0, ease, overwrite: true });
+  if (gs) gs.to($('.disc-body', d), {
+    rotationY: on ? 180 : 0,
+    duration: animate && moving() ? recordFlip.duration : 0,
+    ease: flipEase,
+    overwrite: true
+  });
 }
 function select(i, animate = true) {
   setFlip(discs[current], false, animate);
   current = i;
-  layout(animate); fillArchive(animate); syncSpin();
+  layout(animate); fillArchive(); syncSpin();
 }
 function flip() {
   setFlip(discs[current], !discs[current].classList.contains('flipped'));
@@ -515,12 +532,6 @@ stage.addEventListener('wheel', e => {
   e.preventDefault(); if (performance.now() < wheelLock) return;
   wheelLock = performance.now() + 750; select(projectAtOffset(e.deltaX > 0 ? 1 : -1));
 }, { passive: false });
-if (gs) stage.addEventListener('pointermove', e => {
-  if (!fine.matches || !moving() || drag?.active) return;
-  const r = stage.getBoundingClientRect();
-  gs.to('.disc[aria-current=true] .disc-body', { rotationY: ((e.clientX - r.left) / r.width - .5) * 10 + (discs[current].classList.contains('flipped') ? 180 : 0), rotationX: -((e.clientY - r.top) / r.height - .5) * 8, duration: .8, ease: 'power3', overwrite: 'auto' });
-});
-stage.addEventListener('pointerleave', () => { if (gs) gs.to('.disc-body', { rotationX: 0, rotationY: (i, el) => el.parentNode.classList.contains('flipped') ? 180 : 0, duration: .8, ease }); });
 new ResizeObserver(() => layout(false)).observe(stage);
 
 /* ---------- Language ---------- */
@@ -536,7 +547,7 @@ function setLanguage(next) {
   $('.topbar-nav').setAttribute('aria-label', next === 'tr' ? 'Ana menü' : 'Main navigation');
   const labels = next === 'tr' ? ['01 / PROFİL', '02 / DENEYİM', '03 / ÜRETİM', '04 / LAB', '05 / İLETİŞİM'] : ['01 / PROFILE', '02 / EXPERIENCE', '03 / PRACTICE', '04 / LAB', '05 / CONTACT'];
   $$('.section .section-heading > span:last-child').forEach((el, i) => (el.textContent = labels[i]));
-  fillArchive(false); layout(false); syncSpin();
+  fillArchive(); layout(false); syncSpin();
   if (dialog.open) fillProduction();
   try { localStorage.setItem('portfolio-language', next); } catch {}
   if (ST) requestAnimationFrame(() => ST.refresh());
@@ -566,7 +577,11 @@ document.fonts.ready.then(() => {
   });
   ST.refresh();
 });
-reduce.addEventListener('change', () => { layout(false); syncSpin(); });
+reduce.addEventListener('change', () => {
+  layout(false);
+  discs.forEach(disc => setFlip(disc, disc.classList.contains('flipped'), false));
+  syncSpin();
+});
 
 // Keep the nav's active dot in step with the section in view.
 const navLinks = $$('.topbar-nav a');
