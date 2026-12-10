@@ -170,12 +170,12 @@ let galleryIndices = initialIndices;
 Object.assign(translations.tr, {
   typeLabel: 'Tür', yearLabel: 'Yıl', statusLabel: 'Durum',
   summaryLabel: 'Proje', nextLabel: 'Sıradaki', selectedWork: 'Seçili işler', allWork: 'Tüm işler',
-  hint: '← → gez · Space çevir · Enter aç', flip: 'Çevir'
+  hint: '← → gez · Space veya Enter ile aç', flip: 'Çevir'
 });
 Object.assign(translations.en, {
   typeLabel: 'Type', yearLabel: 'Year', statusLabel: 'Status',
   summaryLabel: 'Project', nextLabel: 'Up next', selectedWork: 'Selected work', allWork: 'All work',
-  hint: '← → browse · Space flip · Enter open', flip: 'Flip'
+  hint: '← → browse · Space or Enter to open', flip: 'Flip'
 });
 
 const categories = DATA.categories.filter(c => extra.some(x => x.cat === c.id));
@@ -206,6 +206,7 @@ const flipEase = window.CustomEase ? 'recordFlip' : 'power2.inOut';
 const stage = $('.stage');
 const dialog = $('#production');
 const pickup = $('.pickup');
+const pickupHome = pickup.parentElement;
 const pickupDeck = $('.pickup-deck');
 const pickupSeat = $('.pickup-seat');
 const pickupDisc = $('.pickup-disc');
@@ -339,8 +340,8 @@ document.addEventListener('visibilitychange', syncSpin);
 const clampUnit = value => Math.min(1, Math.max(0, value));
 const mix = (from, to, progress) => from + (to - from) * progress;
 let pickupFrame = 0;
-let lastScroll = window.scrollY;
-let lastScrollTime = performance.now();
+let projectPickupSource;
+const projectPickupArrival = { progress: 1 };
 const easePickupSpeed = speed => gs.to(pickupSpin, { timeScale: speed, duration: .22, ease: 'power2.out', overwrite: true });
 const settlePickupSpeed = gs?.delayedCall(.15, () => easePickupSpeed(1)).pause();
 
@@ -349,9 +350,9 @@ function renderPickup() {
   const field = stage.getBoundingClientRect();
   const travel = clampUnit((field.height * .9 - field.bottom) / (field.height * .58));
   const animate = moving();
-  const show = !dialog.open && (animate ? travel > 0 : field.bottom <= 0);
-  const progress = animate ? travel : 1;
-  const retained = show && animate ? 1 - clampUnit(progress / .28) : 1;
+  const show = dialog.open || (animate ? travel > 0 : field.bottom <= 0);
+  const progress = animate ? (dialog.open ? projectPickupArrival.progress : travel) : 1;
+  const retained = show && animate && !dialog.open ? 1 - clampUnit(progress / .28) : 1;
   stage.style.setProperty('--record-retained', retained);
   if (show && pickup.hidden && pickupSpin && animate && progress < 1) {
     const angle = Number(gs.getProperty($('.platter', discs[current]), 'rotation'));
@@ -364,7 +365,9 @@ function renderPickup() {
   }
 
   const seat = pickupSeat.getBoundingClientRect();
-  const source = progress < 1 ? discs[current].getBoundingClientRect() : seat;
+  const source = progress < 1
+    ? (dialog.open ? projectPickupSource : discs[current].getBoundingClientRect())
+    : seat;
   // On phones the record reaches the side gutter before descending past the text.
   const narrow = mobile();
   const across = narrow ? clampUnit(progress / .6) : progress;
@@ -386,18 +389,25 @@ function queuePickup() {
   if (!pickupFrame) pickupFrame = requestAnimationFrame(renderPickup);
 }
 
-window.addEventListener('scroll', () => {
-  const now = performance.now();
-  const distance = window.scrollY - lastScroll;
-  if (pickupSpin && !pickup.hidden && moving() && !paused && distance > 0) {
-    const velocity = distance / Math.max(16, now - lastScrollTime);
-    easePickupSpeed(1 + Math.min(4, velocity * 2));
-    settlePickupSpeed.restart(true);
-  }
-  lastScroll = window.scrollY;
-  lastScrollTime = now;
-  queuePickup();
-}, { passive: true });
+function watchPickupScroll(scroller, getPosition) {
+  let lastPosition = getPosition();
+  let lastTime = performance.now();
+  scroller.addEventListener('scroll', () => {
+    const position = getPosition();
+    const now = performance.now();
+    const distance = position - lastPosition;
+    if ((scroller === dialog) === dialog.open && pickupSpin && !pickup.hidden && moving() && !paused && distance > 0) {
+      const velocity = distance / Math.max(16, now - lastTime);
+      easePickupSpeed(1 + Math.min(4, velocity * 2));
+      settlePickupSpeed.restart(true);
+    }
+    lastPosition = position;
+    lastTime = now;
+    queuePickup();
+  }, { passive: true });
+}
+watchPickupScroll(window, () => window.scrollY);
+watchPickupScroll(dialog, () => dialog.scrollTop);
 window.addEventListener('resize', queuePickup);
 window.addEventListener('pageshow', queuePickup);
 
@@ -530,8 +540,16 @@ function revealProduction() {
 function openProduction() {
   if (busy || dialog.open) return;
   busy = true; returnFocus = document.activeElement;
+  projectPickupSource = discs[current].getBoundingClientRect();
+  const canFly = moving() && projectPickupSource.bottom > 0 && projectPickupSource.top < innerHeight;
+  projectPickupArrival.progress = canFly ? 0 : 1;
+  pickup.hidden = true;
+  dialog.append(pickup);
   fillProduction(); lenis?.stop(); document.documentElement.style.overflow = 'hidden';
   dialog.showModal(); dialog.scrollTop = 0; syncSpin();
+  if (canFly) gs.to(projectPickupArrival, {
+    progress: 1, delay: .24, duration: .62, ease: slideEase, onUpdate: queuePickup
+  });
   $('.p-close').focus({ preventScroll: true });
   try { history.replaceState(null, '', '#' + projects[current].title.toLowerCase().replace(/[^a-z0-9]+/g, '-')); } catch {}
   if (moving()) {
@@ -543,6 +561,8 @@ function closeProduction() {
   if (!dialog.open || busy) return;
   busy = true;
   const done = () => {
+    pickup.hidden = true;
+    pickupHome.insertBefore(pickup, dialog);
     dialog.close(); dialog.style.clipPath = ''; stopReels(); document.documentElement.style.overflow = '';
     lenis?.start(); returnFocus?.focus({ preventScroll: true }); busy = false; syncSpin();
     try { history.replaceState(null, '', location.pathname + location.search); } catch {}
@@ -572,23 +592,30 @@ $('.p-next').addEventListener('click', () => {
 });
 
 /* ---------- Input ---------- */
-$('.prev').addEventListener('click', () => select(projectAtOffset(-1)));
-$('.next').addEventListener('click', () => select(projectAtOffset(1)));
+function browseFromArrow(event, offset) {
+  select(projectAtOffset(offset));
+  if (event.detail > 0) stage.focus({ preventScroll: true });
+}
+$('.prev').addEventListener('click', e => browseFromArrow(e, -1));
+$('.next').addEventListener('click', e => browseFromArrow(e, 1));
 $('.flip-toggle').addEventListener('click', flip);
 document.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || dialog.open) return;
-  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const browse = e.key === 'ArrowLeft' || e.key === 'ArrowRight';
+  const open = e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter';
+  if (!browse && !open) return;
   if (e.target.isContentEditable || e.target.closest?.('input,textarea,select')) return;
   const field = stage.getBoundingClientRect();
   if (field.top >= innerHeight * .75 || field.bottom <= 70) return;
+  if (open) {
+    if (e.target.closest?.('a,button:not(.disc),[role="button"],summary')) return;
+    e.preventDefault();
+    if (!e.repeat) openProduction();
+    return;
+  }
   e.preventDefault();
   if (e.target.closest?.('.disc')) stage.focus({ preventScroll: true });
   select(projectAtOffset(e.key === 'ArrowRight' ? 1 : -1));
-});
-stage.addEventListener('keydown', e => {
-  if (e.target.closest?.('.gallery-arrows')) return;
-  if (e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); flip(); }
-  else if (e.key === 'Enter') { e.preventDefault(); openProduction(); }
 });
 discs.forEach((d, i) => d.addEventListener('click', () => {
   if (performance.now() < blockClick) return;
