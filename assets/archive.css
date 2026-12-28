@@ -157,7 +157,7 @@ html:not(.gsap) .disc.flipped .disc-body{transform:rotateY(180deg)}
   .disc-body,.p-next-disc,.topbar-nav a:after{transition:none}
 }
 .gsap .disc-body{transition:none}
-html:not(.js) .credits,html:not(.js) .notes,html:not(.js) .archive-foot,html:not(.js) .index{display:none}
+html:not(.js) .credits,html:not(.js) .notes,html:not(.js) .archive-foot,html:not(.js) .index,html:not(.js) .gallery-arrows,html:not(.js) .cursor-label,html:not(.js) .index-preview{display:none}
 /* Proje görünümü: marka işi medyası (D’S Damat) */
 .p-media{padding:0 0 28px}
 .p-media[hidden]{display:none}
@@ -373,7 +373,8 @@ html{scroll-padding-top:72px}
 .index-no,.index-year{font-size:12px;font-variant-numeric:tabular-nums}
 .index-year{text-align:right}
 .index-title{font-size:clamp(22px,2.3vw,34px);font-weight:500;line-height:1.1;letter-spacing:-.045em}
-.index-row[data-current] .index-no::before{content:"";display:inline-block;width:6px;height:6px;margin-right:7px;border-radius:50%;background:currentColor;vertical-align:1px}
+.index-no{position:relative}
+.index-row[data-current] .index-no::before{content:"";position:absolute;left:-12px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:currentColor}
 @media (hover:hover){.index-row:hover{background:var(--black);color:var(--white);padding-left:14px;padding-right:14px}}
 .index-row:focus-visible{outline-offset:-2px;background:var(--black);color:var(--white);padding-left:14px;padding-right:14px}
 .index-note{max-width:420px;margin-top:22px;font-size:12px;line-height:1.5}
@@ -391,9 +392,14 @@ html{scroll-padding-top:72px}
 }
 
 /* ---------- Sections ---------- */
+.statement,.lab-intro h2,.contact h2{text-wrap:balance}
+.about-copy p,.lab-card p,.lab-intro p,.practice-grid p{text-wrap:pretty}
 .practice-grid h3{margin-top:0}
+.contact-arrow{transition:transform .6s var(--ease)}
+.contact-headline:hover .contact-arrow,.contact-headline:focus-visible .contact-arrow{transform:translate(.06em,-.06em)}
+@media (prefers-reduced-motion:reduce){.contact-arrow{transition:none}}
 .contact-mail{display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap}
-.copy-mail{min-height:32px;padding:4px 12px;border:1px solid currentColor;border-radius:999px;font-size:12px;transition:background .3s,color .3s}
+.copy-mail{min-height:36px;padding:4px 14px;border:1px solid currentColor;border-radius:999px;font-size:12px;transition:background .3s,color .3s}
 .copy-mail:hover,.copy-mail.done{background:var(--white);color:var(--black)}
 
 /* ---------- Phones ---------- */

@@ -561,8 +561,11 @@ function setFlip(d, on, animate = true) {
 }
 function select(i, animate = true) {
   setFlip(discs[current], false, animate);
+  const changed = i !== current;
   current = i;
   layout(animate); fillArchive(); syncSpin();
+  // The credits and summary settle in with the record instead of snapping.
+  if (changed && animate && moving()) gs.fromTo(['.credits-title', '.credits-rows dd', '.note-text'], { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .5, stagger: .03, ease, overwrite: true, clearProps: 'transform,opacity' });
 }
 function flip() {
   setFlip(discs[current], !discs[current].classList.contains('flipped'));
@@ -813,7 +816,7 @@ let indexCat = 'all';
 const indexRows = projects.map((p, i) => {
   const li = document.createElement('li');
   li.innerHTML = '<a class="index-row" href="#' + esc(slugOf(p)) + '" data-index="' + i + '">' +
-    '<span class="index-no">' + String(i + 1).padStart(2, '0') + '</span><span class="index-title" lang="en"></span>' +
+    '<span class="index-no">' + String(i + 1).padStart(2, '0') + '</span><span class="index-title"></span>' +
     '<span class="index-kind"></span><span class="index-role"></span><span class="index-year">' + esc(p.year || '—') + '</span></a>';
   indexList.append(li);
   return li;
@@ -874,7 +877,7 @@ if (gs && indexPreview) {
     if (!entries[0].isIntersecting) return;
     o.disconnect();
     if (finePointer.matches) projects.forEach(p => { const im = new Image(); im.decoding = 'async'; im.src = p.image; });
-  }, { rootMargin: '60% 0px' }).observe(indexList);
+  }).observe(indexList);
 }
 
 /* ---------- Contact: copy the e-mail address ---------- */

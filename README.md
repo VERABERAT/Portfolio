@@ -10,6 +10,8 @@ Canlı: https://beraterdogan.studio
 ```
 Portfolio/
 ├── index.html              Ana sayfa (tek sayfa, tüm projeler burada)
+├── 404.html                Bulunamayan adresler için sayfa
+├── og.png                  Paylaşım görseli (LinkedIn, WhatsApp vb. önizlemesi)
 ├── Berat-Erdogan-CV.pdf    Özgeçmiş
 ├── assets/
 │   ├── archive.js          Projeler, TR/EN metinler, plak arşivi, proje penceresi
@@ -66,6 +68,17 @@ En kolay yol admin paneli: **https://beraterdogan.studio/admin**
 
 Görseller tarayıcıda otomatik boyutlandırılır ve webp'ye çevrilir. Videolar olduğu gibi yüklenir;
 25 MB altı önerilir. Silinen projelerin dosyaları repoda kalır.
+
+## Proje linkleri
+
+Her projenin kendi adresi vardır: `https://beraterdogan.studio/#<anahtar>` (örn. `#ds-damat`, `#kolpa`).
+Bu adres projeyi doğrudan açar; başvurularda tek bir işi göstermek için kullanılabilir.
+Tarayıcının Geri tuşu açık projeyi kapatır.
+
+## Görsel boyutları
+
+Plak etiketleri (`*-label.webp`) 640 px, kapaklar (`*-cover.webp`) en fazla 1080 px webp olmalı.
+Daha büyük dosyalar ana sayfayı ağırlaştırır; admin paneli yüklenenleri kendisi küçültür.
 
 ## Spotify
 
