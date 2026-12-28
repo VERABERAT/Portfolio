@@ -880,6 +880,8 @@ if (gs && indexPreview) {
   }).observe(indexList);
 }
 
+$$('[data-year]').forEach(el => (el.textContent = new Date().getFullYear()));
+
 /* ---------- Contact: copy the e-mail address ---------- */
 $$('.copy-mail').forEach(b => b.addEventListener('click', async () => {
   let ok = false;

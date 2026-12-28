@@ -31,7 +31,7 @@
 
   const R = {
     sub(s) {
-      return '  <h4 class="case-sub">' + txt(s.left) + txt(s.right) + '</h4>\n';
+      return '  <h3 class="case-sub">' + txt(s.left) + txt(s.right) + '</h3>\n';
     },
     reels(s, acc) {
       const n = s.items.length;

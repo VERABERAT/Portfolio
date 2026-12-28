@@ -316,6 +316,8 @@ body{font-variant-emoji:text}
 .topbar{border-bottom:1px solid transparent;transition:border-color .3s}
 .scrolled .topbar{border-bottom-color:var(--black)}
 html{scroll-padding-top:72px}
+/* Very wide screens: the bar lines up with the 1900px content column. */
+@media (min-width:1900px){.topbar{padding-left:calc((100% - 1900px)/2 + var(--pad));padding-right:calc((100% - 1900px)/2 + var(--pad))}}
 
 /* ---------- Hero: who this is ---------- */
 .archive-intro{position:absolute;z-index:5;top:74px;right:var(--pad);width:min(250px,24vw);font-size:14px;line-height:1.4;text-align:right;text-wrap:pretty}
