@@ -170,12 +170,22 @@ let galleryIndices = initialIndices;
 Object.assign(translations.tr, {
   typeLabel: 'Tür', yearLabel: 'Yıl', statusLabel: 'Durum',
   summaryLabel: 'Proje', nextLabel: 'Sıradaki', selectedWork: 'Seçili işler', allWork: 'Tüm işler',
-  hint: '← → gez · Space veya Enter ile aç', flip: 'Çevir'
+  hint: '← → gez · Enter ile aç', flip: 'Çevir',
+  introLine: 'İstanbul’da çalışan tasarımcı ve art director. Marka kampanyaları, yapay zekâ ile görsel ve video, uygulama tasarımı.',
+  open: 'Projeyi aç', openShort: 'Aç', indexTitle: 'Dizin', indexJump: 'Dizin ↓', indexAll: 'Tümü', works: 'iş',
+  copy: 'Kopyala', copied: 'Kopyalandı',
+  pageTitle: 'Berat Erdoğan — Tasarımcı & Art Director',
+  pageDesc: 'İstanbul’da çalışan tasarımcı ve art director Berat Erdoğan’ın portfolyosu: marka kampanyaları, yapay zekâ ile görsel ve video, uygulama tasarımı.'
 });
 Object.assign(translations.en, {
   typeLabel: 'Type', yearLabel: 'Year', statusLabel: 'Status',
   summaryLabel: 'Project', nextLabel: 'Up next', selectedWork: 'Selected work', allWork: 'All work',
-  hint: '← → browse · Space or Enter to open', flip: 'Flip'
+  hint: '← → browse · Enter to open', flip: 'Flip',
+  introLine: 'Designer and art director based in Istanbul. Brand campaigns, AI image and video, app design.',
+  open: 'Open project', openShort: 'Open', indexTitle: 'Index', indexJump: 'Index ↓', indexAll: 'All', works: 'projects',
+  copy: 'Copy', copied: 'Copied',
+  pageTitle: 'Berat Erdoğan — Designer & Art Director',
+  pageDesc: 'Portfolio of Berat Erdoğan, a designer and art director based in Istanbul: brand campaigns, AI image and video, app design.'
 });
 
 const categories = DATA.categories.filter(c => extra.some(x => x.cat === c.id));
@@ -212,10 +222,24 @@ const pickupDeck = $('.pickup-deck');
 const pickupDisc = $('.pickup-disc');
 const pickupLabel = $('.pickup-label');
 const pickupArm = $('.pickup-arm');
-window.PortfolioMedia?.render(projects, $('.p-next', dialog));
+// Project media (reels, posts, films…) is built the first time a project is opened,
+// so posters and images of the other projects are not downloaded on the homepage.
+const mediaAnchor = $('.p-note', dialog);
+const renderedMedia = new Set();
+// First visit: Turkish for visitors in Türkiye or with Turkish among their languages, English otherwise.
+function detectLanguage() {
+  try {
+    const list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'tr']).map(l => String(l).toLowerCase());
+    if (list.some(l => l.startsWith('tr'))) return 'tr';
+    if (Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Istanbul') return 'tr';
+    return 'en';
+  } catch { return 'tr'; }
+}
 let lang = 'tr', current = galleryIndices[0], lenis, busy = false, returnFocus, drag = null, blockClick = 0;
 let visible = true, paused = false;
-try { const s = localStorage.getItem('portfolio-language'); if (s === 'tr' || s === 'en') lang = s; } catch {}
+try { const s = localStorage.getItem('portfolio-language'); lang = s === 'tr' || s === 'en' ? s : detectLanguage(); } catch { lang = detectLanguage(); }
+const slugify = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slugOf = p => p.media || p.id || slugify(p.title);
 
 /* Uppercase text in Turkish pages: English words would get a dotted İ ("DİRECTİON").
    Wrap known English words and brand names in lang="en" so text-transform uses English rules. */
@@ -233,12 +257,17 @@ const discs = projects.map((p, i) => {
   b.innerHTML =
     '<span class="disc-body">' +
       '<span class="disc-face disc-front"><span class="platter"><img src="' + RECORD + '" alt="" draggable="false">' +
-        '<span class="disc-label' + (p.label ? '' : ' is-sleeve') + '"><img src="' + esc(p.label || p.image) + '" loading="lazy" alt="" draggable="false"></span><span class="disc-hole"></span></span></span>' +
-      '<span class="disc-face disc-back"><img src="' + esc(p.image) + '" loading="lazy" alt="" draggable="false"></span>' +
+        '<span class="disc-label' + (p.label ? '' : ' is-sleeve') + '"><img data-src="' + esc(p.label || p.image) + '" alt="" draggable="false" decoding="async"></span><span class="disc-hole"></span></span></span>' +
+      '<span class="disc-face disc-back"><img data-src="' + esc(p.image) + '" alt="" draggable="false" decoding="async"></span>' +
     '</span>';
   stage.append(b);
   return b;
 });
+function hydrate(i, back) {
+  const d = discs[i];
+  if (!d) return;
+  $$(back ? 'img[data-src]' : '.disc-label img[data-src]', d).forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+}
 /* ---------- Category chips ---------- */
 const catNav = $('.cat-nav');
 const archiveToggle = $('.archive-toggle');
@@ -343,7 +372,19 @@ let projectPickupSource;
 const easePickupSpeed = speed => gs.to(pickupSpin, { timeScale: speed, duration: .22, ease: 'power2.out', overwrite: true });
 const settlePickupSpeed = gs?.delayedCall(.15, () => easePickupSpeed(1)).pause();
 
+// The docked record sits in the top bar beside the BE© mark (on phones it takes the mark's place),
+// so it never covers page content. Its seat is measured from the mark.
+const root = document.documentElement;
+function placePickup() {
+  const bar = $('.topbar'), mark = $('.topbar-mark', bar);
+  const m = mark.getBoundingClientRect(), b = bar.getBoundingClientRect();
+  const size = parseFloat(getComputedStyle(root).getPropertyValue('--pickup-size')) || 36;
+  const x = innerWidth <= 600 ? m.left : m.right + 20;
+  root.style.setProperty('--pickup-x', Math.round(x) + 'px');
+  root.style.setProperty('--pickup-y', Math.round((b.height - size) / 2) + 'px');
+}
 function hidePickup() {
+  root.classList.remove('pickup-on');
   if (pickupEntrance) {
     pickupEntrance.kill();
     Flip.killFlipsOf(pickupDisc);
@@ -381,7 +422,11 @@ function renderPickup() {
   pickupFrame = 0;
   const field = stage.getBoundingClientRect();
   const animate = moving();
-  const show = dialog.open || field.bottom <= (animate ? field.height * .9 : 0);
+  // The record stays on stage while it is fully visible and hops into the top bar
+  // at the moment it would start sliding under it.
+  const front = discs[current].getBoundingClientRect();
+  const barBottom = $('.topbar').getBoundingClientRect().bottom;
+  const show = dialog.open || (animate ? front.top <= barBottom + 4 : field.bottom <= 0);
   stage.style.setProperty('--record-retained', show && animate && Flip && !dialog.open ? 0 : 1);
   if (!show) {
     if (!pickup.hidden) hidePickup();
@@ -389,7 +434,9 @@ function renderPickup() {
   }
   if (pickup.hidden) {
     const source = dialog.open ? projectPickupSource : discs[current].getBoundingClientRect();
+    placePickup();
     pickup.hidden = false;
+    root.classList.add('pickup-on');
     if (animate && Flip && source && source.bottom > 0 && source.top < innerHeight) animatePickupArrival(source);
   }
   if (!animate && pickupEntrance?.isActive()) pickupEntrance.progress(1);
@@ -415,12 +462,13 @@ function watchPickupScroll(scroller, getPosition) {
     }
     lastPosition = position;
     lastTime = now;
+    (scroller === dialog ? dialog : root).classList.toggle('scrolled', position > 4);
     queuePickup();
   }, { passive: true });
 }
 watchPickupScroll(window, () => window.scrollY);
 watchPickupScroll(dialog, () => dialog.scrollTop);
-window.addEventListener('resize', queuePickup);
+window.addEventListener('resize', () => { placePickup(); queuePickup(); });
 window.addEventListener('pageshow', queuePickup);
 
 /* ---------- Layout ---------- */
@@ -448,6 +496,7 @@ function layout(animate = true, dx = 0) {
     if (!inGallery) return;
     const o = offsetOf(i), active = o === 0;
     const onStage = Math.abs(o) <= 1;
+    if (Math.abs(o) <= 2) hydrate(i, active);
     d.inert = !onStage;
     const lane = Math.max(-2, Math.min(2, o));
     const x = lane * gap + dx;
@@ -498,6 +547,8 @@ function fillArchive() {
   const flipped = discs[current].classList.contains('flipped');
   $('.flip-toggle').setAttribute('aria-pressed', String(flipped));
   stage.setAttribute('aria-label', (lang === 'tr' ? 'Proje galerisi: ' : 'Project gallery: ') + p.title + ', ' + position + ' / ' + total);
+  $('.pickup-open').setAttribute('aria-label', p.title + (lang === 'tr' ? ' — projeyi aç' : ' — open project'));
+  $$('.index-row').forEach(r => r.toggleAttribute('data-current', +r.dataset.index === current));
 }
 function setFlip(d, on, animate = true) {
   d.classList.toggle('flipped', on);
@@ -519,6 +570,19 @@ function flip() {
 }
 
 /* ---------- Production view ---------- */
+// Applies the current language to a freshly inserted block.
+function translate(scope) {
+  $$('[data-t]', scope).forEach(el => { const v = translations[lang][el.dataset.t]; if (v) el.innerHTML = v; });
+  $$('[data-tr]', scope).forEach(el => { el.textContent = lang === 'en' ? el.dataset.en : el.dataset.tr; });
+}
+function ensureMedia(p) {
+  if (renderedMedia.has(p.media) || !window.PortfolioMedia) return;
+  renderedMedia.add(p.media);
+  mediaAnchor.insertAdjacentHTML('beforebegin', window.PortfolioMedia.renderProject(p));
+  const block = mediaAnchor.previousElementSibling;
+  translate(block);
+  wireReels(block);
+}
 function fillProduction() {
   const p = projects[current], d = p[lang], x = extra[current], n = projects[projectAtOffset(1)];
   const title = $('.p-title');
@@ -532,71 +596,134 @@ function fillProduction() {
   $('.p-year').textContent = p.year || '—';
   $('.p-status').textContent = x.status[lang];
   setLink($('.p-cta'), p);
-  $('.p-image').src = p.image;
-  $('.p-image').alt = p.title + (lang === 'tr' ? ' — plak kapağı' : ' — record cover');
   $('.p-desc').textContent = d.description;
-  $$('.p-media').forEach(m => { m.hidden = m.dataset.project !== p.media; if (m.hidden) $$('video', m).forEach(v => v.pause()); });
+  $('.p-now').textContent = String(galleryIndices.indexOf(current) + 1).padStart(2, '0');
+  $('.p-all').textContent = String(galleryIndices.length).padStart(2, '0');
+  $('.p-prev').setAttribute('aria-label', lang === 'tr' ? 'Önceki proje' : 'Previous project');
+  $('.p-fwd').setAttribute('aria-label', lang === 'tr' ? 'Sonraki proje' : 'Next project');
+  ensureMedia(p);
+  $$('.p-media', dialog).forEach(m => { m.hidden = m.dataset.project !== p.media; if (m.hidden) $$('video', m).forEach(v => v.pause()); });
   setUp($('.p-next-title'), n.title);
   $('.p-next-label-art').classList.toggle('is-sleeve', !n.label);
   $('.p-next-label-art img').src = n.label || n.image;
   $('.p-next').setAttribute('aria-label', (lang === 'tr' ? 'Sıradaki proje: ' : 'Next project: ') + n.title);
+  document.title = p.title + ' — Berat Erdoğan';
 }
 function revealProduction() {
   if (!moving()) return;
   gs.fromTo('.p-title .line > span', { yPercent: 110 }, { yPercent: 0, duration: 1.05, stagger: .08, ease, overwrite: true });
-  gs.fromTo(['.p-credit', '.p-rows > div'], { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: .7, stagger: .05, delay: .25, ease, overwrite: true });
-  gs.fromTo('.p-rows > div', { scaleX: .96 }, { scaleX: 1, duration: .9, stagger: .05, delay: .25, ease });
-  gs.fromTo('.p-figure', { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 1.1, delay: .35, ease, overwrite: true });
-  gs.fromTo('.p-figure .plus', { scale: 0, rotation: -90 }, { scale: 1, rotation: 0, duration: .8, stagger: .06, delay: .7, ease });
+  gs.fromTo(['.p-lead', '.p-rows > div'], { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: .7, stagger: .05, delay: .25, ease, overwrite: true });
+  gs.fromTo('.p-media:not([hidden])', { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .9, delay: .45, ease, overwrite: true, clearProps: 'transform' });
 }
-function openProduction() {
+
+/* History: an open project is one step in the browser history, so Back closes it
+   and a link such as beraterdogan.studio/#kolpa opens that project directly. */
+const projectFromHash = () => {
+  let h = '';
+  try { h = decodeURIComponent(location.hash.slice(1)); } catch {}
+  return h ? projects.findIndex(p => slugOf(p) === h || p.id === h || slugify(p.title) === h) : -1;
+};
+let pushedProject = false;
+function setProjectUrl(push) {
+  const url = '#' + slugOf(projects[current]);
+  try {
+    if (push) { history.pushState({ project: true }, '', url); pushedProject = true; }
+    else history.replaceState(history.state, '', url);
+  } catch {}
+}
+function openProduction(opts = {}) {
   if (busy || dialog.open) return;
   busy = true; returnFocus = document.activeElement;
   const source = discs[current].getBoundingClientRect();
   projectPickupSource = pickup.hidden && source.bottom > 0 && source.top < innerHeight ? source : null;
   hidePickup();
   dialog.append(pickup);
-  fillProduction(); lenis?.stop(); document.documentElement.style.overflow = 'hidden';
+  hideCursorLabel();
+  fillProduction(); lenis?.stop(); root.style.overflow = 'hidden';
   dialog.showModal(); dialog.scrollTop = 0; syncSpin();
   $('.p-close').focus({ preventScroll: true });
-  try { history.replaceState(null, '', '#' + projects[current].title.toLowerCase().replace(/[^a-z0-9]+/g, '-')); } catch {}
-  if (moving()) {
-    gs.fromTo(dialog, { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: .9, ease, onComplete: () => { dialog.style.clipPath = ''; busy = false; } });
+  if (opts.history !== false) setProjectUrl(true);
+  if (moving() && !opts.instant) {
+    gs.fromTo(dialog, { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: .9, ease, onComplete: () => { dialog.style.clipPath = ''; busy = false; syncRoute(); } });
     revealProduction();
   } else busy = false;
 }
-function closeProduction() {
+function closeProduction(opts = {}) {
   if (!dialog.open || busy) return;
+  // Leave through the history entry we added; popstate then runs the real close.
+  if (opts.history !== false && pushedProject) { history.back(); return; }
   busy = true;
   const done = () => {
     hidePickup();
     pickupHome.insertBefore(pickup, dialog);
-    dialog.close(); dialog.style.clipPath = ''; stopReels(); document.documentElement.style.overflow = '';
+    dialog.close(); dialog.style.clipPath = ''; stopReels(); root.style.overflow = '';
     lenis?.start(); returnFocus?.focus({ preventScroll: true }); busy = false; syncSpin();
-    try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+    document.title = translations[lang].pageTitle;
+    if (opts.history !== false) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} }
+    syncRoute();
   };
   if (moving()) gs.to(dialog, { clipPath: 'inset(0 0 100% 0)', duration: .7, ease, onComplete: done });
   else done();
 }
-$('.p-close').addEventListener('click', closeProduction);
-$$('[data-open]').forEach(b => b.addEventListener('click', () => {
-  const i = projects.findIndex(p => p.media === b.dataset.open);
-  if (i < 0 || dialog.open) return;
+// Keeps the view in step with the address bar (Back / Forward, edited hash).
+function syncRoute() {
+  if (busy) return;
+  const i = projectFromHash();
+  if (i > -1) {
+    if (!dialog.open) { showProject(i); openProduction({ history: false }); }
+    else if (i !== current) swapProject(i, false);
+  } else if (dialog.open) { pushedProject = false; closeProduction({ history: false }); }
+}
+window.addEventListener('popstate', () => { pushedProject = projectFromHash() > -1 && !!history.state?.project; syncRoute(); });
+function showProject(i) {
   if (!galleryIndices.includes(i)) galleryIndices = allIndices;
-  select(i, false); openProduction();
-}));
-dialog.addEventListener('cancel', e => { e.preventDefault(); closeProduction(); });
-$('.p-next').addEventListener('click', () => {
-  if (busy) return; busy = true;
+  select(i, false);
+}
+// Swap the open project (arrows, "up next", Back/Forward) without closing the view.
+function swapProject(i, updateUrl = true) {
+  if (busy || !dialog.open || i === current) return;
+  busy = true;
   const swap = () => {
-    select(projectAtOffset(1), false); fillProduction(); dialog.scrollTop = 0; revealProduction(); busy = false;
+    stopReels();
+    showProject(i); fillProduction(); dialog.scrollTop = 0;
+    if (updateUrl) setProjectUrl(false);
+    gs?.set(['.p-head', '.p-info', '.p-next-disc'], { clearProps: 'all' });
+    gs?.set($$('.p-media', dialog), { clearProps: 'opacity,transform' });
+    revealProduction(); busy = false; syncRoute();
   };
-  if (moving()) {
-    gs.timeline({ onComplete: swap })
-      .to('.p-next-disc', { yPercent: -60, rotation: 120, duration: .6, ease })
-      .to(['.p-head', '.p-figure', '.p-body'], { opacity: 0, duration: .25 }, 0)
-      .set(['.p-head', '.p-figure', '.p-body', '.p-next-disc'], { clearProps: 'all' });
-  } else swap();
+  if (moving()) gs.to(['.p-head', '.p-info', '.p-media:not([hidden])'], { opacity: 0, duration: .22, overwrite: true, onComplete: swap });
+  else swap();
+}
+$('.p-close').addEventListener('click', () => closeProduction());
+$('.p-prev').addEventListener('click', () => swapProject(projectAtOffset(-1)));
+$('.p-fwd').addEventListener('click', () => swapProject(projectAtOffset(1)));
+document.addEventListener('click', e => {
+  const opener = e.target.closest?.('[data-open]');
+  if (opener) {
+    const i = projects.findIndex(p => p.media === opener.dataset.open);
+    if (i < 0 || dialog.open) return;
+    e.preventDefault(); showProject(i); openProduction();
+    return;
+  }
+  if (e.target.closest?.('[data-open-current]')) openProduction();
+});
+dialog.addEventListener('cancel', e => { e.preventDefault(); closeProduction(); });
+dialog.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (e.target.closest?.('video,input,textarea,select')) return;
+  e.preventDefault();
+  swapProject(projectAtOffset(e.key === 'ArrowRight' ? 1 : -1));
+});
+$('.p-next').addEventListener('click', () => {
+  if (busy) return;
+  const next = projectAtOffset(1);
+  if (moving()) gs.to('.p-next-disc', { yPercent: -60, rotation: 120, duration: .45, ease, onComplete: () => swapProject(next) });
+  else swapProject(next);
+});
+$('.pickup-open').addEventListener('click', () => {
+  if (dialog.open) dialog.scrollTo({ top: 0, behavior: moving() ? 'smooth' : 'auto' });
+  else openProduction();
 });
 
 /* ---------- Input ---------- */
@@ -662,11 +789,114 @@ new ResizeObserver(() => {
   queuePickup();
 }).observe(stage);
 
+/* ---------- Cursor label over the front record ---------- */
+const cursorLabel = $('.cursor-label');
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+const cursorX = gs && cursorLabel ? gs.quickTo(cursorLabel, 'x', { duration: .3, ease: 'power3' }) : null;
+const cursorY = gs && cursorLabel ? gs.quickTo(cursorLabel, 'y', { duration: .3, ease: 'power3' }) : null;
+function hideCursorLabel() { cursorLabel?.classList.remove('on'); }
+stage.addEventListener('pointermove', e => {
+  if (!cursorX || !finePointer.matches || e.pointerType !== 'mouse') return;
+  if (drag?.active || !e.target.closest?.('.disc[aria-current="true"]')) { hideCursorLabel(); return; }
+  const fresh = !cursorLabel.classList.contains('on');
+  cursorX(e.clientX, fresh ? e.clientX : undefined); cursorY(e.clientY, fresh ? e.clientY : undefined);
+  cursorLabel.firstElementChild.textContent = translations[lang].openShort;
+  cursorLabel.classList.add('on');
+});
+stage.addEventListener('pointerleave', hideCursorLabel);
+stage.addEventListener('pointerdown', hideCursorLabel);
+window.addEventListener('scroll', hideCursorLabel, { passive: true });
+
+/* ---------- Index: every project in one list ---------- */
+const indexList = $('.index-list'), indexFilter = $('.index-filter'), indexPreview = $('.index-preview');
+let indexCat = 'all';
+const indexRows = projects.map((p, i) => {
+  const li = document.createElement('li');
+  li.innerHTML = '<a class="index-row" href="#' + esc(slugOf(p)) + '" data-index="' + i + '">' +
+    '<span class="index-no">' + String(i + 1).padStart(2, '0') + '</span><span class="index-title" lang="en"></span>' +
+    '<span class="index-kind"></span><span class="index-role"></span><span class="index-year">' + esc(p.year || '—') + '</span></a>';
+  indexList.append(li);
+  return li;
+});
+const indexChips = [{ id: 'all' }, ...categories].map(c => {
+  const b = document.createElement('button');
+  const count = c.id === 'all' ? projects.length : extra.filter(x => x.cat === c.id).length;
+  b.type = 'button'; b.className = 'cat'; b.dataset.cat = c.id;
+  b.innerHTML = '<span class="cat-name"></span><sup>' + String(count).padStart(2, '0') + '</sup>';
+  b.addEventListener('click', () => { indexCat = c.id; fillIndex(); if (ST) requestAnimationFrame(() => ST.refresh()); });
+  indexFilter.append(b);
+  return b;
+});
+function fillIndex() {
+  indexRows.forEach((li, i) => {
+    const p = projects[i], row = li.firstElementChild;
+    $('.index-title', row).textContent = p.title;
+    $('.index-kind', row).textContent = extra[i].kind[lang];
+    $('.index-role', row).textContent = p[lang].role;
+    li.hidden = indexCat !== 'all' && extra[i].cat !== indexCat;
+  });
+  indexChips.forEach(b => {
+    const c = categories.find(c => c.id === b.dataset.cat);
+    $('.cat-name', b).textContent = c ? c[lang] : translations[lang].indexAll;
+    b.setAttribute('aria-pressed', String(b.dataset.cat === indexCat));
+  });
+  $('.index-total').textContent = projects.length + ' ' + translations[lang].works;
+  indexFilter.setAttribute('aria-label', lang === 'tr' ? 'Kategoriler' : 'Categories');
+}
+indexList.addEventListener('click', e => {
+  const row = e.target.closest('.index-row');
+  if (!row || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  if (dialog.open) return;
+  showProject(+row.dataset.index); openProduction();
+});
+// The cover of the hovered row follows the cursor (mouse only).
+if (gs && indexPreview) {
+  const cover = $('img', indexPreview);
+  const moveX = gs.quickTo(indexPreview, 'x', { duration: .45, ease: 'power3' });
+  const moveY = gs.quickTo(indexPreview, 'y', { duration: .45, ease: 'power3' });
+  const hidePreview = () => indexPreview.classList.remove('on');
+  let shown = -1;
+  indexList.addEventListener('pointermove', e => {
+    if (!finePointer.matches || e.pointerType !== 'mouse') return;
+    const row = e.target.closest('.index-row');
+    if (!row) { hidePreview(); return; }
+    const i = +row.dataset.index, size = indexPreview.offsetWidth;
+    if (i !== shown) { cover.src = projects[i].image; shown = i; }
+    const x = Math.min(e.clientX + 36, innerWidth - size - 16), y = Math.max(84, Math.min(e.clientY - size / 2, innerHeight - size - 16));
+    const fresh = !indexPreview.classList.contains('on');
+    moveX(x, fresh ? x : undefined); moveY(y, fresh ? y : undefined);
+    indexPreview.classList.add('on');
+  });
+  indexList.addEventListener('pointerleave', hidePreview);
+  window.addEventListener('scroll', hidePreview, { passive: true });
+  new IntersectionObserver((entries, o) => {
+    if (!entries[0].isIntersecting) return;
+    o.disconnect();
+    if (finePointer.matches) projects.forEach(p => { const im = new Image(); im.decoding = 'async'; im.src = p.image; });
+  }, { rootMargin: '60% 0px' }).observe(indexList);
+}
+
+/* ---------- Contact: copy the e-mail address ---------- */
+$$('.copy-mail').forEach(b => b.addEventListener('click', async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText(b.dataset.copy); ok = true; } catch {
+    const t = document.createElement('textarea');
+    t.value = b.dataset.copy; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(t); t.select();
+    try { ok = document.execCommand('copy'); } catch {}
+    t.remove();
+  }
+  if (!ok) { location.href = 'mailto:' + b.dataset.copy; return; }
+  b.textContent = translations[lang].copied; b.classList.add('done');
+  clearTimeout(b.timer);
+  b.timer = setTimeout(() => { b.textContent = translations[lang].copy; b.classList.remove('done'); }, 1800);
+}));
+
 /* ---------- Language ---------- */
 function setLanguage(next) {
-  lang = next; document.documentElement.lang = next;
-  $$('[data-t]').forEach(el => { const v = translations[next][el.dataset.t]; if (v) el.innerHTML = v; });
-  $$('[data-tr]').forEach(el => { el.textContent = next === 'en' ? el.dataset.en : el.dataset.tr; });
+  lang = next; root.lang = next;
+  translate(document);
   if (typeof musicLabel === 'function') musicLabel();
   $$('[data-cv]').forEach(a => { a.href = next === 'en' ? 'Berat-Erdogan-CV-EN.pdf' : 'Berat-Erdogan-CV.pdf'; a.setAttribute('download', next === 'en' ? 'Berat-Erdogan-CV-EN.pdf' : 'Berat-Erdogan-CV.pdf'); });
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === next)));
@@ -674,8 +904,10 @@ function setLanguage(next) {
   $('.next').setAttribute('aria-label', next === 'tr' ? 'Sonraki proje' : 'Next project');
   $('.topbar-nav').setAttribute('aria-label', next === 'tr' ? 'Ana menü' : 'Main navigation');
   const labels = next === 'tr' ? ['01 / PROFİL', '02 / DENEYİM', '03 / ÜRETİM', '04 / LAB', '05 / İLETİŞİM'] : ['01 / PROFILE', '02 / EXPERIENCE', '03 / PRACTICE', '04 / LAB', '05 / CONTACT'];
-  $$('.section .section-heading > span:last-child').forEach((el, i) => (el.textContent = labels[i]));
-  fillArchive(); layout(false); syncSpin();
+  $$('[data-sec]').forEach(el => (el.textContent = labels[+el.dataset.sec] || ''));
+  $('meta[name="description"]')?.setAttribute('content', translations[next].pageDesc);
+  if (!dialog.open) document.title = translations[next].pageTitle;
+  fillArchive(); fillIndex(); layout(false); syncSpin();
   if (dialog.open) fillProduction();
   try { localStorage.setItem('portfolio-language', next); } catch {}
   if (ST) requestAnimationFrame(() => ST.refresh());
@@ -684,13 +916,21 @@ $$('[data-lang]').forEach(b => b.addEventListener('click', () => setLanguage(b.d
 
 /* ---------- Initialize gallery and scroll effects ---------- */
 setLanguage(lang);
+placePickup();
 document.fonts.ready.then(() => {
+  placePickup();
   if (!gs || !ST) return;
   const scrollEffects = gs.matchMedia();
   scrollEffects.add('(prefers-reduced-motion: no-preference) and (min-width: 601px)', () => {
-    gs.to('.credits, .notes', { y: -60, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.archive', start: 'top top', end: '60% top', scrub: true } });
+    // Explicit start values: the tween must not pick up the half-faded state of the CSS entrance.
+    gs.fromTo('.credits, .notes, .archive-intro', { y: 0, opacity: 1 }, { y: -60, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.archive', start: 'top top', end: '60% top', scrub: true } });
   });
   scrollEffects.add('(prefers-reduced-motion: no-preference)', () => {
+    // One entrance on load: the three records on stage rise into place.
+    if (!dialog.open && scrollY < 40) {
+      const onStage = discs.filter((d, i) => galleryIndices.includes(i) && Math.abs(offsetOf(i)) <= 1);
+      gs.from(onStage, { y: '+=64', opacity: 0, duration: 1.1, stagger: .09, ease });
+    }
     gs.utils.toArray('.reveal').forEach(el => gs.from(el, { y: 35, opacity: 0, duration: .8, ease, scrollTrigger: { trigger: el, start: 'top 93%', once: true } }));
     gs.fromTo('.reading-progress', { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: true } });
     const splits = [];
@@ -725,31 +965,39 @@ const navLinks = $$('.topbar-nav a');
 });
 
 // Reels mockups: play muted while in view, speaker button toggles sound.
-const reels = $$('.ig-reel video');
+const allReels = () => $$('.ig-reel video', dialog);
 const soundLabel = on => on ? (lang === 'tr' ? 'Sesi kapat' : 'Mute') : (lang === 'tr' ? 'Sesi aç' : 'Unmute');
 function setSound(btn, on) {
   btn.setAttribute('aria-pressed', String(on));
   btn.setAttribute('aria-label', soundLabel(on));
   btn.querySelector('use').setAttribute('href', on ? '#ig-sound' : '#ig-muted');
 }
-reels.forEach(v => {
-  const btn = v.parentElement.querySelector('.ig-sound');
-  setSound(btn, false);
-  btn.addEventListener('click', () => {
-    const on = v.muted;
-    reels.forEach(o => { if (o !== v) { o.muted = true; setSound(o.parentElement.querySelector('.ig-sound'), false); } });
-    v.muted = !on; setSound(btn, on);
-    if (on) v.play().catch(() => {});
-  });
-  v.addEventListener('click', () => v.paused ? v.play().catch(() => {}) : v.pause());
-});
-$$('[data-lang]').forEach(b => b.addEventListener('click', () => reels.forEach(v => { const btn = v.parentElement.querySelector('.ig-sound'); setSound(btn, btn.getAttribute('aria-pressed') === 'true'); })));
-function stopReels() {
-  reels.forEach(v => { v.pause(); v.muted = true; setSound(v.parentElement.querySelector('.ig-sound'), false); });
-  $$('.case-film video').forEach(v => v.pause());
-}
 const reelsObserver = new IntersectionObserver(es => es.forEach(({ target: v, isIntersecting }) => {
-  if (isIntersecting && !reduce.matches) v.play().catch(() => {});
+  if (isIntersecting && !reduce.matches && dialog.open) v.play().catch(() => {});
   else if (!isIntersecting) v.pause();
 }), { threshold: .6 });
-reels.forEach(v => reelsObserver.observe(v));
+function wireReels(scope) {
+  $$('.ig-reel video', scope).forEach(v => {
+    const btn = v.parentElement.querySelector('.ig-sound');
+    setSound(btn, false);
+    btn.addEventListener('click', () => {
+      const on = v.muted;
+      allReels().forEach(o => { if (o !== v) { o.muted = true; setSound(o.parentElement.querySelector('.ig-sound'), false); } });
+      v.muted = !on; setSound(btn, on);
+      if (on) v.play().catch(() => {});
+    });
+    v.addEventListener('click', () => v.paused ? v.play().catch(() => {}) : v.pause());
+    reelsObserver.observe(v);
+  });
+}
+$$('[data-lang]').forEach(b => b.addEventListener('click', () => allReels().forEach(v => { const btn = v.parentElement.querySelector('.ig-sound'); setSound(btn, btn.getAttribute('aria-pressed') === 'true'); })));
+function stopReels() {
+  allReels().forEach(v => { v.pause(); v.muted = true; setSound(v.parentElement.querySelector('.ig-sound'), false); });
+  $$('.case-film video', dialog).forEach(v => v.pause());
+}
+
+// A link such as /#kolpa opens that project straight away.
+{
+  const linked = projectFromHash();
+  if (linked > -1) { showProject(linked); openProduction({ history: false, instant: true }); }
+}
